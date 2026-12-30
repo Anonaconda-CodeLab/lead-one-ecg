@@ -77,7 +77,8 @@ the reports is optional. You can change all of this later with the **settings ic
 1. Tap **Connect H10** and choose your strap from the list. The dot turns green when it is connected.
 2. Optionally choose a **recording context** (Morning baseline, Orthostatic test, Training, Evening, Meditation, Sleep,
    General rest, Spot check) and a **body position** (Lying, Seated, Standing, Walking / moving). These matter more than
-   they look: see *Your personal baseline* below.
+   they look: see *Your personal baseline* below. Sleep is always lying, so it asks for no position, and the
+   Orthostatic test sets its own.
    - **Orthostatic test**: a 6-minute recovery check, best on waking. Lie on your back and keep still. After 3 minutes the
      app beeps and vibrates: stand up straight away and stand still, without leaning, until it stops by itself at 6
      minutes. The report shows your lying heart rate, the peak on standing, how far heart rate stays raised, and lying and
@@ -105,7 +106,13 @@ While recording you will see the elapsed time, heart rate, signal quality, strap
 - Data is saved every minute. If the phone or browser closes unexpectedly, the next time you open the app it offers to
   **Analyze recording** for the part that was saved.
 
-When the recording ends, tap **View report**. You can also **Save recording file** to keep the raw ECG.
+When the recording ends, **first tap Save recording file**, then **View full report**.
+
+> **Always save the recording file. A PDF is not enough.** The recording file holds the raw ECG. The full report can be
+> made again from it at any time, on any device (**Open a recording file**), including by a later version of the app
+> with better analysis. A PDF is only a printout: nothing can be recalculated from it. The copy kept inside the app is
+> lost if browser data is cleared, the app is uninstalled or you change phones. Keep the file somewhere safe, such as
+> Google Drive. Until a recording is saved as a file, its report shows a reminder.
 
 ## Training sessions
 Choose the **Training** context to measure your exercise heart rate, recovery and zones. Two more choices appear:
@@ -187,6 +194,12 @@ QTc, make a resting reading, such as a morning baseline.
 
 One borderline value does not make the whole report borderline; the overall verdict looks at all results together.
 
+**When the signal is noisy.** If more than 5 % of a recording is noisy or lost (a strap drying out or shifting
+overnight, for example), the report says so first, before anything else. Noise can look like extra beats and can make
+your heart rate appear to jump, so on such a recording the extra-beat count is shown but not graded, and the highest
+heart rate should not be relied on. Beats in and right around noisy stretches are left out of the maximum and minimum
+heart rate and of extra beats.
+
 **About chest-strap ECGs.** The H10 records one view of the heart (one "lead"), while a hospital ECG uses twelve.
 Waveform measurements such as QTc can read differently from a clinical ECG, and many conditions cannot be seen at all. A
 single unusual result is most often caused by strap position, movement or a dry electrode, so repeat the reading. The
@@ -209,7 +222,7 @@ compare with other people.
 
 - A reading is compared with readings of the **same context and position** from the **previous 30 days**. Comparisons
   start once there are **5** of them.
-- Training sessions are compared by **training type and recovery type** instead of position.
+- Training sessions are compared by **training type and recovery type** instead of position, and Sleep with Sleep.
 - **Tag your readings consistently.** A morning reading tagged "Morning baseline · Lying" is only compared with other
   "Morning baseline · Lying" readings. If you forget a tag, fix it with **Details** on the report.
 
@@ -233,8 +246,8 @@ replacing your phone, or using an Incognito tab would lose them. The app shows a
 - **Moving to a new phone:** send yourself the backup file (e-mail, Google Drive or a chat app), and **save it to the new
   phone first** (Download, or Save to Files). Then open the app; on the setup screen tap **Import your history file**, or
   later use **Settings → Import history**. Your profile comes across too.
-- To keep a particular recording in full, use **Save recording** or **Save as PDF** on its report. Imported history brings
-  back your baseline and trends, but not the raw recordings.
+- To keep a particular recording in full, use **Save recording**: only the recording file can be analysed again, and a
+  PDF can't. Imported history brings back your baseline and trends, but not the raw recordings.
 
 ## Common questions
 

@@ -84,6 +84,9 @@ body[data-screen="scrReport"] #app{max-width:none;padding-left:0;padding-right:0
 .hint{color:var(--muted);text-align:center;margin:-6px 0 0;font-size:13.5px}
 .note{border-left:3px solid var(--warn);background:var(--surface);padding:10px 12px;border-radius:8px;font-size:13.5px;color:var(--fg)}
 .note b{color:var(--warn)}
+.save-first{margin:0}
+.save-big{min-height:56px;font-size:18px;width:100%}
+#repSaveNote{margin:10px 16px 0}
 .banner{background:var(--surface);border:1px solid var(--warn);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px}
 .banner .acts{display:flex;gap:8px;flex-wrap:wrap}
 .links{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
@@ -180,6 +183,7 @@ details.tips ul{margin:10px 0 2px;padding-left:20px;color:var(--fg);display:flex
 /* ===================== REPORT PAPER ===================== */
 .page{width:210mm;height:297mm;background:var(--p-bg);color:var(--p-ink);padding:11mm 12mm 9mm;display:flex;flex-direction:column;gap:3.6mm;overflow:hidden;font-family:var(--f-sans);font-size:8.6pt;line-height:1.38;box-shadow:0 6px 28px -10px rgba(0,0,0,.35);position:relative;color-scheme:light}
 .page *{color-scheme:light}
+.page>*{flex-shrink:0}
 .pg-head{display:flex;justify-content:space-between;align-items:center;font-size:7.4pt;color:var(--p-muted);border-bottom:.3mm solid var(--p-ink);padding-bottom:2mm;letter-spacing:.02em}
 .pg-head .b{display:flex;align-items:center;gap:2mm;font-weight:700;color:var(--p-ink);font-stretch:85%;font-size:8.6pt;letter-spacing:.04em;text-transform:uppercase}
 .pg-head .b svg{width:5mm;height:5mm}
@@ -212,10 +216,10 @@ table.mt th{font-size:6.6pt;letter-spacing:.09em;text-transform:uppercase;color:
 table.mt td{padding:.75mm 1.5mm;border-bottom:.2mm solid var(--p-line);vertical-align:middle}
 table.mt td.val{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;font-weight:500}
 table.mt td.val small{color:var(--p-muted);font-weight:400;font-family:var(--f-sans);margin-left:.6mm}
-table.mt td.ref{font-family:var(--f-mono);font-size:7.2pt;color:var(--p-muted);white-space:nowrap}
+table.mt td.ref{font-family:var(--f-mono);font-size:7.2pt;color:var(--p-muted)}
 table.mt td .key{margin-left:1.6mm;font-family:var(--f-mono);font-size:6.4pt;color:var(--p-faint)}
 table.mt tr.out td.val{color:var(--p-warn)}
-table.mt td.rbar{width:44mm;line-height:0}
+table.mt td.rbar{width:38mm;line-height:0}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm}
 .panel{border:.25mm solid var(--p-line);border-radius:2mm;padding:2.6mm 3mm;display:flex;flex-direction:column;gap:1.2mm}
 .panel h3{margin:0 0 .6mm;font-size:6.8pt;letter-spacing:.1em;text-transform:uppercase;color:var(--p-muted);font-weight:600}
@@ -502,10 +506,10 @@ body[data-screen="scrRec"] #scrRec{flex:1 1 auto}
       <input type="file" id="histIn" accept=".json,.txt,application/json,text/plain,application/octet-stream" hidden>
     </div>
     <div class="card" id="aboutCard">
-      <div><div class="dev-name">About Lead One ECG</div><div class="dev-meta">Version 1.8.5 · free and open source (GNU GPL v3) · runs entirely on this device</div></div>
+      <div><div class="dev-name">About Lead One ECG</div><div class="dev-meta">Version 1.8.6 · free and open source (GNU GPL v3) · runs entirely on this device</div></div>
       <p class="dev-meta" style="margin:0">© 2026 Anonaconda Code Lab. You may use, share and modify this app under the GNU General Public License v3 or later; it comes with no warranty. Independent software, not affiliated with Polar Electro. Not a medical device.</p>
       <p class="dev-meta" style="margin:0">Questions or problems: <a href="mailto:hello@anonacondacodelab.com">hello@anonacondacodelab.com</a>. A description or a screenshot is usually enough; please don't send recordings or reports unless you are happy to share them, because they contain your health data.</p>
-      <div class="acts-row"><button id="btnHelp2" class="btn">User manual</button><button id="btnLicences" class="btn">Licences</button><a class="btn native-only" href="https://leadone.anonacondacodelab.com/android.html?v=1.8.5" rel="noopener noreferrer">Check for updates</a><a class="btn" href="https://github.com/Anonaconda-CodeLab/lead-one-ecg" rel="noopener noreferrer">Source code</a><a class="btn web-only" href="/android.html">Android app</a><a class="btn coffee" href="https://ko-fi.com/anonacondacodelab" rel="noopener noreferrer">☕ Support on Ko-fi</a></div>
+      <div class="acts-row"><button id="btnHelp2" class="btn">User manual</button><button id="btnLicences" class="btn">Licences</button><a class="btn native-only" href="https://leadone.anonacondacodelab.com/android.html?v=1.8.6" rel="noopener noreferrer">Check for updates</a><a class="btn" href="https://github.com/Anonaconda-CodeLab/lead-one-ecg" rel="noopener noreferrer">Source code</a><a class="btn web-only" href="/android.html">Android app</a><a class="btn coffee" href="https://ko-fi.com/anonacondacodelab" rel="noopener noreferrer">☕ Support on Ko-fi</a></div>
     </div>
   </section>
 
@@ -513,7 +517,7 @@ body[data-screen="scrRec"] #scrRec{flex:1 1 auto}
   <section id="scrLicences" class="screen" hidden>
     <div class="acts-row"><button id="btnLicencesBack" class="btn">‹ Back</button></div>
     <h2 class="licences-head" style="margin-top:4px">Licences</h2>
-    <div id="licTop" class="lic-toc" tabindex="-1"><p>Lead One ECG 1.8.5 itself: GNU General Public License v3 or later. Built into it:</p><ul class="lic-list"><li><a href="#lic-1" data-lic="lic-1">Instrument Sans typeface</a><span>SIL Open Font License 1.1</span></li><li><a href="#lic-2" data-lic="lic-2">IBM Plex Mono typeface</a><span>SIL Open Font License 1.1</span></li></ul><div class="native-only"><p>Added by the Android app:</p><ul class="lic-list"><li><a href="#lic-a1" data-lic="lic-a1">Capacitor 8.5.3 (@capacitor/android and @capacitor/core)</a><span>MIT</span></li><li><a href="#lic-a2" data-lic="lic-a2">Capacitor Bluetooth Low Energy plugin 8.3.0 (@capacitor-community/bluetooth-le)</a><span>MIT</span></li><li><a href="#lic-a3" data-lic="lic-a3">Apache Cordova Android framework 14.0.1 (in Capacitor)</a><span>Apache License 2.0</span></li><li><a href="#lic-a3" data-lic="lic-a3">AndroidX libraries (appcompat, core, core-ktx, core-splashscreen, activity, fragment, coordinatorlayout, webkit, and the libraries they use)</a><span>Apache License 2.0</span></li><li><a href="#lic-a3" data-lic="lic-a3">Kotlin standard library (used by AndroidX and the Bluetooth plugin)</a><span>Apache License 2.0</span></li><li><a href="#lic-a4" data-lic="lic-a4">Apache Cordova: its NOTICE file</a><span>Apache License 2.0 notice</span></li></ul></div></div><section class="lic" id="lic-1" tabindex="-1"><h3>Instrument Sans typeface</h3><pre class="licences" translate="no">Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans) InstrumentSans-Italic[wdth,wght].ttf: Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
+    <div id="licTop" class="lic-toc" tabindex="-1"><p>Lead One ECG 1.8.6 itself: GNU General Public License v3 or later. Built into it:</p><ul class="lic-list"><li><a href="#lic-1" data-lic="lic-1">Instrument Sans typeface</a><span>SIL Open Font License 1.1</span></li><li><a href="#lic-2" data-lic="lic-2">IBM Plex Mono typeface</a><span>SIL Open Font License 1.1</span></li></ul><div class="native-only"><p>Added by the Android app:</p><ul class="lic-list"><li><a href="#lic-a1" data-lic="lic-a1">Capacitor 8.5.3 (@capacitor/android and @capacitor/core)</a><span>MIT</span></li><li><a href="#lic-a2" data-lic="lic-a2">Capacitor Bluetooth Low Energy plugin 8.3.0 (@capacitor-community/bluetooth-le)</a><span>MIT</span></li><li><a href="#lic-a3" data-lic="lic-a3">Apache Cordova Android framework 14.0.1 (in Capacitor)</a><span>Apache License 2.0</span></li><li><a href="#lic-a3" data-lic="lic-a3">AndroidX libraries (appcompat, core, core-ktx, core-splashscreen, activity, fragment, coordinatorlayout, webkit, and the libraries they use)</a><span>Apache License 2.0</span></li><li><a href="#lic-a3" data-lic="lic-a3">Kotlin standard library (used by AndroidX and the Bluetooth plugin)</a><span>Apache License 2.0</span></li><li><a href="#lic-a4" data-lic="lic-a4">Apache Cordova: its NOTICE file</a><span>Apache License 2.0 notice</span></li></ul></div></div><section class="lic" id="lic-1" tabindex="-1"><h3>Instrument Sans typeface</h3><pre class="licences" translate="no">Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans) InstrumentSans-Italic[wdth,wght].ttf: Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -968,10 +972,11 @@ The Apache Software Foundation (http://www.apache.org/).</pre><a class="lic-top"
 <h2>Putting on the strap</h2>
 <ol><li>Moisten the two electrode areas on the inside of the strap with water.</li><li>Clip the sensor on and fasten the strap snugly just below the chest muscles, with the Polar logo upright.</li><li><b>Close every other app that uses the strap</b> (Polar Beat, Polar Flow, Elite HRV, ECG Logger and so on). The H10 sends its ECG to only one app at a time.</li></ol>
 <h2>Making a recording</h2>
-<ol><li>Tap <b>Connect H10</b> and choose your strap from the list. The dot turns green when it is connected.</li><li>Optionally choose a <b>recording context</b> (Morning baseline, Orthostatic test, Training, Evening, Meditation, Sleep, General rest, Spot check) and a <b>body position</b> (Lying, Seated, Standing, Walking / moving). These matter more than they look: see <i>Your personal baseline</i> below.<ul><li><b>Orthostatic test</b>: a 6-minute recovery check, best on waking. Lie on your back and keep still. After 3 minutes the app beeps and vibrates: stand up straight away and stand still, without leaning, until it stops by itself at 6 minutes. The report shows your lying heart rate, the peak on standing, how far heart rate stays raised, and lying and standing HRV. After 3 tests it compares each one with your usual values: a higher lying heart rate, a larger rise or lower lying HRV than usual can mean you haven't recovered from training, illness, poor sleep or stress.</li><li><b>Spot check</b>: for when something felt off, such as a flutter or a skipped beat. Record for at least 2 minutes, ideally while you still feel it, and describe what you felt in the notes. The report lists any extra beats and pauses and compares the reading with your General rest readings. It cannot tell what caused how you felt and cannot rule anything out. <b>If you have chest pain or pressure, fainting, severe shortness of breath, or a racing heartbeat that won't settle, call emergency services instead of recording.</b></li></ul></li><li>Optionally add <b>session notes</b> (up to 200 characters), such as &quot;after lunch&quot; or &quot;slept 5 hours&quot;.</li><li>Optionally turn on <b>Auto-stop</b> and choose a duration (1, 2 or 2.5 minutes, then in 5-minute steps). With Auto-stop off, the recording runs until you stop it, up to 8 hours. Auto-stop isn't offered for <b>Training</b> (a training recording runs until you stop it, up to 8 hours) or the <b>Orthostatic test</b> (it stops itself after 6 minutes); your setting is kept for the other contexts.</li><li>Tap <b>Start</b>.</li></ol>
+<ol><li>Tap <b>Connect H10</b> and choose your strap from the list. The dot turns green when it is connected.</li><li>Optionally choose a <b>recording context</b> (Morning baseline, Orthostatic test, Training, Evening, Meditation, Sleep, General rest, Spot check) and a <b>body position</b> (Lying, Seated, Standing, Walking / moving). These matter more than they look: see <i>Your personal baseline</i> below. Sleep is always lying, so it asks for no position, and the Orthostatic test sets its own.<ul><li><b>Orthostatic test</b>: a 6-minute recovery check, best on waking. Lie on your back and keep still. After 3 minutes the app beeps and vibrates: stand up straight away and stand still, without leaning, until it stops by itself at 6 minutes. The report shows your lying heart rate, the peak on standing, how far heart rate stays raised, and lying and standing HRV. After 3 tests it compares each one with your usual values: a higher lying heart rate, a larger rise or lower lying HRV than usual can mean you haven't recovered from training, illness, poor sleep or stress.</li><li><b>Spot check</b>: for when something felt off, such as a flutter or a skipped beat. Record for at least 2 minutes, ideally while you still feel it, and describe what you felt in the notes. The report lists any extra beats and pauses and compares the reading with your General rest readings. It cannot tell what caused how you felt and cannot rule anything out. <b>If you have chest pain or pressure, fainting, severe shortness of breath, or a racing heartbeat that won't settle, call emergency services instead of recording.</b></li></ul></li><li>Optionally add <b>session notes</b> (up to 200 characters), such as &quot;after lunch&quot; or &quot;slept 5 hours&quot;.</li><li>Optionally turn on <b>Auto-stop</b> and choose a duration (1, 2 or 2.5 minutes, then in 5-minute steps). With Auto-stop off, the recording runs until you stop it, up to 8 hours. Auto-stop isn't offered for <b>Training</b> (a training recording runs until you stop it, up to 8 hours) or the <b>Orthostatic test</b> (it stops itself after 6 minutes); your setting is kept for the other contexts.</li><li>Tap <b>Start</b>.</li></ol>
 <p>While recording you will see the elapsed time, heart rate, signal quality, strap battery, breathing rate (after about 30 seconds) and a live ECG trace.</p>
 <ul><li><b>Pause</b> stops counting without ending the recording. Paused time is left out of the analysis.</li><li><b>Dim screen</b> darkens the screen for long recordings; tap to wake it. Keep the app open in the foreground.</li><li><b>Hold to stop</b>: press and hold the button until it fills. Holding prevents accidental stops.</li><li>If Bluetooth drops, the app reconnects by itself and marks the gap in the report.</li><li>Data is saved every minute. If the phone or browser closes unexpectedly, the next time you open the app it offers to <b>Analyze recording</b> for the part that was saved.</li></ul>
-<p>When the recording ends, tap <b>View report</b>. You can also <b>Save recording file</b> to keep the raw ECG.</p>
+<p>When the recording ends, <b>first tap Save recording file</b>, then <b>View full report</b>.</p>
+<div class="callout"><p><b>Always save the recording file. A PDF is not enough.</b> The recording file holds the raw ECG. The full report can be made again from it at any time, on any device (<b>Open a recording file</b>), including by a later version of the app with better analysis. A PDF is only a printout: nothing can be recalculated from it. The copy kept inside the app is lost if browser data is cleared, the app is uninstalled or you change phones. Keep the file somewhere safe, such as Google Drive. Until a recording is saved as a file, its report shows a reminder.</p></div>
 <h2>Training sessions</h2>
 <p>Choose the <b>Training</b> context to measure your exercise heart rate, recovery and zones. Two more choices appear:</p>
 <p><b>Training type</b></p>
@@ -988,19 +993,20 @@ The Apache Software Foundation (http://www.apache.org/).</pre><a class="lic-top"
 <ul><li><b>Favourable</b>: better than typical for your age and sex.</li><li><b>Within normal range</b>.</li><li><b>Borderline</b>: just outside the usual range. Common in a single reading; watch the trend.</li><li><b>Outside normal range</b>: repeat the reading first, since the strap is the most common cause. If you have any health concern, see a doctor; do not wait for the app to confirm it.</li><li><b>Not assessed</b>: could not be measured reliably, or does not apply (for example, average heart rate during exercise).</li></ul>
 <p><b>QTc (the heart's reset time) is graded only at rest.</b> Above 100 bpm, below 50 bpm, or before your heart rate has settled after effort, the corrections for heart rate aren't reliable and the strap's T wave is hard to time exactly. So QTc is graded only on stretches of at least a minute at 50–100 bpm, once your heart rate has been in that range for a few minutes. In a training recording it usually shows <i>Not assessed (rate)</i>, with the values but without the normal range. For a graded QTc, make a resting reading, such as a morning baseline.</p>
 <p>One borderline value does not make the whole report borderline; the overall verdict looks at all results together.</p>
+<p><b>When the signal is noisy.</b> If more than 5 % of a recording is noisy or lost (a strap drying out or shifting overnight, for example), the report says so first, before anything else. Noise can look like extra beats and can make your heart rate appear to jump, so on such a recording the extra-beat count is shown but not graded, and the highest heart rate should not be relied on. Beats in and right around noisy stretches are left out of the maximum and minimum heart rate and of extra beats.</p>
 <p><b>About chest-strap ECGs.</b> The H10 records one view of the heart (one &quot;lead&quot;), while a hospital ECG uses twelve. Waveform measurements such as QTc can read differently from a clinical ECG, and many conditions cannot be seen at all. A single unusual result is most often caused by strap position, movement or a dry electrode, so repeat the reading. The grades are for wellness tracking only and are not a diagnosis; see <i>Wellness use only</i> above.</p>
 <h3>Saving and changing a report</h3>
 <ul><li><b>Save as PDF</b> opens the print screen. Choose <b>Save as PDF</b> as the printer.</li><li><b>On iPhone and iPad:</b> Save recording and Export history open the share sheet; choose <b>Save to Files</b>. Bluefy has no print screen, so for a PDF: save the recording, open the app's address in <b>Safari</b>, tap <b>Open a recording file</b>, choose the saved file, and use <b>Save as PDF</b> there (Safari can open recordings; it just can't connect to the strap).</li><li><b>Save recording</b> keeps the raw ECG file, so the report can be regenerated later or opened on another device with <b>Open a recording file</b>.</li><li><b>Details</b> lets you correct the context, position, training type, recovery type or notes afterwards. Tap <b>Update report</b> to redo the analysis.</li></ul>
 <h2>Your personal baseline</h2>
 <p>After a few readings, the report compares each new reading with <b>your own usual values</b>, not just population averages. This is often more useful: a drop in your heart rate variability compared with your usual range says more than how you compare with other people.</p>
-<ul><li>A reading is compared with readings of the <b>same context and position</b> from the <b>previous 30 days</b>. Comparisons start once there are <b>5</b> of them.</li><li>Training sessions are compared by <b>training type and recovery type</b> instead of position.</li><li><b>Tag your readings consistently.</b> A morning reading tagged &quot;Morning baseline · Lying&quot; is only compared with other &quot;Morning baseline · Lying&quot; readings. If you forget a tag, fix it with <b>Details</b> on the report.</li></ul>
+<ul><li>A reading is compared with readings of the <b>same context and position</b> from the <b>previous 30 days</b>. Comparisons start once there are <b>5</b> of them.</li><li>Training sessions are compared by <b>training type and recovery type</b> instead of position, and Sleep with Sleep.</li><li><b>Tag your readings consistently.</b> A morning reading tagged &quot;Morning baseline · Lying&quot; is only compared with other &quot;Morning baseline · Lying&quot; readings. If you forget a tag, fix it with <b>Details</b> on the report.</li></ul>
 <h3>A good morning-baseline routine</h3>
 <p>Record on waking, before caffeine, after using the toilet if needed, in the same position every day (lying or seated), for the same duration (5 minutes is ideal; use Auto-stop). Breathe normally and stay still. Choose <b>Morning baseline</b> and your position each time.</p>
 <h2>Your data</h2>
 <p>Everything is stored <b>only in Chrome on the device you record with</b>, at this app's web address. There is no account and no cloud copy.</p>
 <ul><li><b>Reading history</b> (the summary of each reading, used for your baseline and trends) is small and kept indefinitely.</li><li><b>Recordings</b> (the raw ECG) are kept on the device until you delete them from the list on the home screen. Deleting a recording also removes it from your personal baseline, so a reading taken under the wrong conditions no longer affects later comparisons.</li></ul>
 <p><b>Back up regularly.</b> Clearing Chrome's browsing data (&quot;Cookies and site data&quot;), uninstalling Chrome, resetting or replacing your phone, or using an Incognito tab would lose them. The app shows a reminder when a backup is due.</p>
-<ul><li><b>Settings → Export history</b> saves a backup file of your reading history. Keep it somewhere safe, such as Google Drive.</li><li><b>Settings → Import history</b> restores it, on the same phone or a new one. Readings already present are not duplicated.</li><li><b>Moving to a new phone:</b> send yourself the backup file (e-mail, Google Drive or a chat app), and <b>save it to the new phone first</b> (Download, or Save to Files). Then open the app; on the setup screen tap <b>Import your history file</b>, or later use <b>Settings → Import history</b>. Your profile comes across too.</li><li>To keep a particular recording in full, use <b>Save recording</b> or <b>Save as PDF</b> on its report. Imported history brings back your baseline and trends, but not the raw recordings.</li></ul>
+<ul><li><b>Settings → Export history</b> saves a backup file of your reading history. Keep it somewhere safe, such as Google Drive.</li><li><b>Settings → Import history</b> restores it, on the same phone or a new one. Readings already present are not duplicated.</li><li><b>Moving to a new phone:</b> send yourself the backup file (e-mail, Google Drive or a chat app), and <b>save it to the new phone first</b> (Download, or Save to Files). Then open the app; on the setup screen tap <b>Import your history file</b>, or later use <b>Settings → Import history</b>. Your profile comes across too.</li><li>To keep a particular recording in full, use <b>Save recording</b>: only the recording file can be analysed again, and a PDF can't. Imported history brings back your baseline and trends, but not the raw recordings.</li></ul>
 <h2>Common questions</h2>
 <h3>Why only the Polar H10?</h3>
 <p>Lead One reads the heart's electrical signal itself (the ECG trace), not just the heart rate. Most chest straps, including Polar's own H9 and those from Garmin, Wahoo and others, send only heart rate and beat-to-beat timing over the standard Bluetooth heart-rate service: enough for heart rate and HRV, but not for the waveform. Watches and arm bands measure the pulse with light and give no ECG at all. The H10 is one of the very few straps that streams its raw ECG (130 samples a second) and chest movement over an openly documented connection, so the waveform, the QT and T-wave measurements, the extra-beat check and the ECG strips in the report are possible. The few other ECG sensors each use their own connection and haven't been tested, so they aren't supported.</p>
@@ -1148,9 +1154,10 @@ The Apache Software Foundation (http://www.apache.org/).</pre><a class="lic-top"
       <div><b id="doneGap">—</b><span>Paused / signal lost</span></div>
     </div>
     <div id="doneSum" translate="no" aria-live="polite" hidden></div>
-    <button id="btnView" class="btn-start" style="min-height:84px;font-size:24px">View full report</button>
+    <p class="note save-first" id="doneSaveNote"><b>Save the recording file first.</b> It holds the raw ECG, and the full report can always be made again from it, in this app or in a later version with better analysis. A PDF is only a printout: it can't be analysed again. The copy kept inside the app is lost if browser data is cleared, the app is uninstalled or the phone is changed.</p>
+    <button id="btnSaveRec" class="btn primary save-big">1. Save recording file</button>
+    <button id="btnView" class="btn-start" style="min-height:84px;font-size:24px">2. View full report</button>
     <div class="acts-row" style="justify-content:center">
-      <button id="btnSaveRec" class="btn">Save recording file</button>
       <button id="btnNew" class="btn">New recording</button>
     </div>
   </section>
@@ -1170,6 +1177,7 @@ The Apache Software Foundation (http://www.apache.org/).</pre><a class="lic-top"
       <button id="btnSaveRec2" class="btn">Save recording</button>
       <button id="btnPdf" class="btn primary">Save as PDF</button>
     </div>
+    <p class="note save-first" id="repSaveNote" hidden><b>This recording isn’t saved as a file yet.</b> It holds the raw ECG, and the full report can always be made again from it, in this app or in a later version with better analysis. A PDF is only a printout: it can't be analysed again. The copy kept inside the app is lost if browser data is cleared, the app is uninstalled or the phone is changed. Tap <b>Save recording</b> above.</p>
     <div id="detailsPanel" class="details-panel" hidden>
       <div class="field"><label>Recording context</label><div class="chips" id="ctxChips2"></div></div>
       <div class="field"><label>Body position</label><div class="chips" id="posChips2"></div></div>
@@ -1934,14 +1942,36 @@ function qtcSteady(A, restStart) {
    beats need less shape evidence. Not judged: noisy beats, and weak ones (QRS too small to time or shape reliably).
    A beat that comes LATE and is followed by an early one, the two adding up to two ordinary intervals, is the same
    rhythm with the R peak timed on the wrong part of the QRS: a detection slip, not an ectopic beat. */
-function classifyBeats({ nb, rr, rrOk, lmed, corr, amp, noise, weak }) {
+/* each beat's signal-to-noise: the QRS peak-to-peak (-46 to +62 ms) against the electrode and muscle noise between
+   beats (RMS of the sample-to-sample change from 55 to 85 % of the way to the next beat: after the T wave, before the
+   next P). A clean recording at rest gives 100-1000, during exercise 50-150; a weak, fuzzy signal a few tens. The last
+   beat uses the interval before it. */
+const SNR_NOISE = 15, SNR_SHAPE = 60, SNR_PREM = 25, NOISE_EDGE = 10, STEADY = 0.2;
+function localMedian(v, h) {
+  const out = new Float64Array(v.length);
+  for (let k = 0; k < v.length; k++) { const w = []; for (let i = Math.max(0, k - h); i <= Math.min(v.length - 1, k + h); i++) if (Number.isFinite(v[i])) w.push(v[i]);
+    w.sort((a, b) => a - b); out[k] = w.length ? w[w.length >> 1] : Infinity; }
+  return out;
+}
+function beatSnr(sig, r, n) {
+  const nb = r.length, out = new Float64Array(nb).fill(Infinity);
+  for (let k = 0; k < nb; k++) {
+    const c = r[k], nx = k + 1 < nb ? r[k + 1] : (k > 0 ? c + (c - r[k - 1]) : null); if (nx == null || nx >= n) continue;
+    let mx = -Infinity, mn = Infinity; for (let i = Math.max(0, c - 6); i <= Math.min(n - 1, c + 8); i++) { if (sig[i] > mx) mx = sig[i]; if (sig[i] < mn) mn = sig[i]; }
+    const a = Math.round(c + 0.55 * (nx - c)), b = Math.round(c + 0.85 * (nx - c)); if (b - a < 8) continue;
+    let ss = 0; for (let i = a + 1; i <= b; i++) { const d = sig[i] - sig[i - 1]; ss += d * d; }
+    out[k] = (mx - mn) / (Math.sqrt(ss / (b - a)) || 1e-9);
+  }
+  return out;
+}
+function classifyBeats({ nb, rr, rrOk, lmed, corr, amp, noise, weak, shapeOk, premOk }) {
   const ect = new Uint8Array(nb), ectKind = new Array(nb).fill(null);
   for (let k = 1; k < nb; k++) {
     if (noise[k] || weak[k]) continue;
     const lm = lmed[k], next = rrOk[k] && k + 1 < nb && rrOk[k + 1];
-    const prem = next && rr[k] < 0.8 * lm && rr[k + 1] > 1.08 * lm && (rr[k + 1] - rr[k]) > 0.3 * lm;
+    const prem = (!premOk || premOk[k]) && next && rr[k] < 0.8 * lm && rr[k + 1] > 1.08 * lm && (rr[k + 1] - rr[k]) > 0.3 * lm;
     const slip = !prem && next && rr[k] > 1.1 * lm && Math.abs(rr[k] + rr[k + 1] - 2 * lm) < 0.1 * lm;
-    const morph = !slip && (prem ? (corr[k] < 0.8 || amp[k] < 0.5 || amp[k] > 2) : (corr[k] < 0.6 || amp[k] < 0.4 || amp[k] > 2.5));
+    const morph = !slip && (!shapeOk || shapeOk[k]) && (prem ? (corr[k] < 0.8 || amp[k] < 0.5 || amp[k] > 2) : (corr[k] < 0.6 || amp[k] < 0.4 || amp[k] > 2.5));
     if (prem || morph) { ect[k] = 1; ectKind[k] = morph ? (prem ? 'Premature, different shape' : 'Different shape') : 'Premature'; }
   }
   return { ect, ectKind };
@@ -2019,6 +2049,18 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   }
   const t = new Float64Array(nb); for (let k = 0; k < nb; k++) t[k] = rf[k] / FS;
   const noise = new Uint8Array(nb); for (let k = 0; k < nb; k++) noise[k] = noisyB[(r[k] / BL) | 0];
+  // signal quality is judged on the local median of 9 beats: an extra beat lowers the score of its neighbour (its
+  // T wave falls in the neighbour's noise window), so single beats would hide real extra beats
+  const snr = localMedian(beatSnr(sig, r, n), 4), SN = opts.snrNoise ?? SNR_NOISE, SS = opts.snrShape ?? SNR_SHAPE;
+  const blockNoise = noise.slice();
+  let lowSnr = 0; for (let k = 0; k < nb; k++) if (!noise[k] && snr[k] < SN) { noise[k] = 1; lowSnr++; }
+  const shapeOk = new Uint8Array(nb); for (let k = 0; k < nb; k++) shapeOk[k] = snr[k] >= SS ? 1 : 0;
+  const SP = opts.snrPrem ?? SNR_PREM, premOk = new Uint8Array(nb); for (let k = 0; k < nb; k++) premOk[k] = snr[k] >= SP ? 1 : 0;
+  // the edges of noisy stretches: beats within NOISE_EDGE s of a noisy beat are not judged for extra beats (a noisy
+  // stretch rarely starts or ends cleanly), and don't set the maximum or minimum heart rate
+  const NE = opts.noiseEdge ?? NOISE_EDGE, edge = new Uint8Array(nb);
+  if (NE > 0) { let last = -Infinity; for (let k = 0; k < nb; k++) { if (noise[k] && (blockNoise[k] || snr[k] < SN)) last = r[k] / FS; else if (r[k] / FS - last <= NE) edge[k] = 1; }
+    last = Infinity; for (let k = nb - 1; k >= 0; k--) { if (noise[k]) last = r[k] / FS; else if (last - r[k] / FS <= NE) edge[k] = 1; } }
   // a QRS shrunk to under 30 % of the recording's usual size (strap shifted or lost contact) is too small to judge its
   // shape or time it precisely enough to call a beat early: extra beats are not judged there (heart rate still is)
   const qrsPP = new Float64Array(nb), weak = new Uint8Array(nb);
@@ -2061,7 +2103,7 @@ async function analyze(raw, opts = {}, progress = () => {}) {
       amp[k] = pl - ql > 0 ? (pb - qb) / (pl - ql) : 1;     // QRS peak-to-peak relative to the local template
     }
   }
-  const { ect, ectKind } = classifyBeats({ nb, rr, rrOk, lmed, corr, amp, noise, weak });
+  const { ect, ectKind } = classifyBeats({ nb, rr, rrOk, lmed, corr, amp, noise, weak: weak.map((w, k) => w || edge[k]), shapeOk, premOk });
   // stretches where the strap lost contact: those beats are left out like noise (no extra beats, pauses or averages)
   const lost = lostSpans(t, rr, rrOk, ect, opts.rr);
   let lostSec = 0;
@@ -2084,8 +2126,8 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   // NN intervals
   const nn = new Uint8Array(nb);
   for (let k = 1; k < nb; k++) nn[k] = rrOk[k] && !ect[k] && !ect[k - 1] && rr[k] >= 300 && rr[k] <= 2500 && Math.abs(rr[k] - lmed[k]) < 0.3 * lmed[k] ? 1 : 0;
-  const nnT = [], nnV = [];
-  for (let k = 1; k < nb; k++) if (nn[k]) { nnT.push(t[k]); nnV.push(rr[k]); }
+  const nnT = [], nnV = [], nnEdge = [];
+  for (let k = 1; k < nb; k++) if (nn[k]) { nnT.push(t[k]); nnV.push(rr[k]); nnEdge.push(edge[k]); }
   const meanNN = mean(nnV), meanHR = 60000 / meanNN;
   // HRV series: ECG-derived, and the strap's own beat intervals when recorded
   const ecgSeries = { T: [], V: [], C: [] };
@@ -2102,16 +2144,21 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   // extremes from a 5-beat running median of normal beats: one stray interval (for example a premature beat the
   // detector missed, and its compensatory pause) cannot set the maximum or minimum
   let maxHR = { v: -1, t: 0, k: 0 }, minHR = { v: 1e9, t: 0, k: 0 };
-  { const ks = []; for (let k = 1; k < nb; k++) if (nn[k]) ks.push(k);
+  const steady = opts.steady ?? STEADY;
+  // beats at the edge of a noisy stretch don't count either (unless that would leave nothing to measure)
+  { let ks = []; for (let k = 1; k < nb; k++) if (nn[k] && !edge[k]) ks.push(k);
+    if (ks.length < 5) { ks = []; for (let k = 1; k < nb; k++) if (nn[k]) ks.push(k); }
     for (let i = 2; i + 2 < ks.length; i++) {
       if (t[ks[i + 2]] - t[ks[i - 2]] > 8) continue;                  // the five beats must be close together
       const w = [ks[i - 2], ks[i - 1], ks[i], ks[i + 1], ks[i + 2]].map(k => rr[k]).sort((a, b) => a - b), h = 60000 / w[2], k = ks[i];
+      if (steady && w[4] - w[0] > steady * w[2]) continue;           // the rate must be steady over them: false beats split intervals unevenly
       if (h > maxHR.v) maxHR = { v: h, t: t[k], k }; if (h < minHR.v) minHR = { v: h, t: t[k], k };
     }
     if (maxHR.v < 0) for (const k of ks) { const h = 60000 / rr[k]; if (h > maxHR.v) maxHR = { v: h, t: t[k], k }; if (h < minHR.v) minHR = { v: h, t: t[k], k }; }
   }
   let brady = 0, tachy = 0, rateBeats = 0;
-  for (let k = 1; k < nb; k++) if (rrOk[k] && !ect[k]) { rateBeats++; const h = 60000 / rr[k]; if (h < 50) brady++; if (h > 150) tachy++; }
+  // normal beats away from noisy stretches only: a false beat splits an interval and looks like a fast beat
+  for (let k = 1; k < nb; k++) if (nn[k] && !edge[k]) { rateBeats++; const h = 60000 / rr[k]; if (h < 50) brady++; if (h > 150) tachy++; }
   // sliding 1-minute means
   const cs = new Float64Array(nnV.length + 1); for (let i = 0; i < nnV.length; i++) cs[i + 1] = cs[i] + nnV[i];
   let hi1 = null, lo1 = null;
@@ -2228,8 +2275,10 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   for (let s0 = 0; s0 < dur; s0 += bin) {
     const i0 = lowerBound(nnT, s0), i1 = lowerBound(nnT, s0 + bin); if (i1 - i0 < 2) continue;
     let mn = Infinity, mx = -Infinity, sm = 0;
-    for (let i = i0; i < i1; i++) { const h = 60000 / nnV[i]; mn = Math.min(mn, h); mx = Math.max(mx, h); sm += nnV[i]; }
-    hrTrend.push({ t: s0 + bin / 2, min: mn, max: mx, hr: 60000 * (i1 - i0) / sm });
+    // the band (minimum to maximum) leaves out beats at the edge of noisy stretches, as the max and min HR do
+    for (let i = i0; i < i1; i++) { const h = 60000 / nnV[i]; if (!nnEdge[i]) { mn = Math.min(mn, h); mx = Math.max(mx, h); } sm += nnV[i]; }
+    const hr = 60000 * (i1 - i0) / sm; if (mn > mx) mn = mx = hr;
+    hrTrend.push({ t: s0 + bin / 2, min: Math.min(mn, hr), max: Math.max(mx, hr), hr });
   }
   // QTc trend bins
   const qb = dur <= 7200 ? 60 : 300, qtcTrend = [];
@@ -2243,7 +2292,7 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   const out = {
     fs: FS, n, dur, pol, gapSec: gapCount / FS, medRR,
     beats: nb, r, t, rr, rrOk, nn, ect, noise, events, pauses, gaps, lost, lostSec, longest,
-    ectopicBeats: ect.reduce((a, b) => a + b, 0),
+    ectopicBeats: ect.reduce((a, b) => a + b, 0), ectKind, snr, lowSnrPct: 100 * lowSnr / nb,
     noisePct: 100 * noiseBeats / nb, weakPct: 100 * weakBeats / nb, weakSec, noiseTimePct: 100 * noisyBlocks / noisyB.length,
     meanHR, meanNN, rmssd, sdnn, pnn50, pnn200, sd1, sd2,
     lnRmssd: Math.log(rmssd), fd: H.fd, hfPct: H.fd ? H.fd.hfPct : NaN, lfhf: H.fd ? H.fd.lfhf : NaN,
@@ -2453,7 +2502,7 @@ function status(v, lo, hi) { if (v == null || !isFinite(v) || lo == null) return
 function chip(st, txt) { const c = st === 'in' ? 'in' : st === 'info' ? 'info' : 'out'; return `<span class="chip ${c}">${esc(txt || (st === 'in' ? 'Within range' : st === 'low' ? 'Below range' : st === 'high' ? 'Above range' : '—'))}</span>`; }
 
 /* ---------- charts ---------- */
-function hrChart(A, startMs, pauses = [], recEnd = null) {
+function hrChart(A, startMs, pauses = [], recEnd = null, zones = true) {
   const W = 186, H = 66, tr = A.hrTrend; if (!tr.length) return '';
   const lo = Math.min(...tr.map(p => p.min)), hi = Math.max(...tr.map(p => p.max));
   const y0 = Math.max(0, Math.floor((lo - 8) / 10) * 10), y1 = Math.ceil((hi + 8) / 10) * 10;
@@ -2461,7 +2510,8 @@ function hrChart(A, startMs, pauses = [], recEnd = null) {
   let s = '';
   // zone bands within domain
   const zc = ['', 'var(--p-teal-soft)', 'var(--p-ok-soft)', 'var(--p-warn-soft)', 'var(--p-accent-soft)'];
-  A.zones.forEach((z, i) => {
+  // training zone bands: training recordings only (asleep or at rest they mean nothing)
+  if (zones) A.zones.forEach((z, i) => {
     if (!i) return; const a = Math.max(y0, z.bpmLo), b = Math.min(y1, i === 4 ? y1 : z.bpmHi); if (b <= a) return;
     s += `<rect x="${F.padL}" width="${F.iw}" y="${F.Y(b).toFixed(2)}" height="${(F.Y(a) - F.Y(b)).toFixed(2)}" fill="${zc[i]}" opacity=".7"/>`;
     s += `<text x="${W - F.padR - 1}" y="${(F.Y(b) + 2.6).toFixed(2)}" text-anchor="end" font-size="2.1" fill="var(--p-muted)">${z.name} zone</text>`;
@@ -2676,7 +2726,7 @@ const CTX = {
   training: { label: 'Training (during exercise)', short: 'Training', sub: 'during exercise', active: true },
   evening: { label: 'Evening', short: 'Evening', rest: true },
   meditation: { label: 'Meditation / breathing practice', short: 'Meditation', sub: 'breathing practice' },
-  sleep: { label: 'Sleep (overnight)', short: 'Sleep', sub: 'overnight', rest: true },
+  sleep: { label: 'Sleep (overnight)', short: 'Sleep', sub: 'overnight', rest: true, fixedPos: 'lying' },   // asleep is lying: no position to choose
   rest: { label: 'General rest', short: 'General rest', rest: true },
   spot: { label: 'Spot check (something felt off)', short: 'Spot check', sub: 'something felt off', rest: true }
 };
@@ -2718,7 +2768,7 @@ function refsFor(age, sex, ctx, pos) {
   };
 }
 function computeBaseline(hist, cur) {
-  const tr = cur.ctx === 'training', noPos = tr || (CTX[cur.ctx] && CTX[cur.ctx].noPos);
+  const tr = cur.ctx === 'training', noPos = tr || (CTX[cur.ctx] && (CTX[cur.ctx].noPos || CTX[cur.ctx].fixedPos));
   if (!cur.ctx || (!cur.pos && !noPos)) return { state: 'nocontext' };
   // training is compared by training type and recovery type (body position matters little during exercise)
   const match = tr ? h => h.ctx === 'training' && (h.trainType || 'session') === (cur.trainType || 'session') && (h.recovery || 'active') === (cur.recovery || 'active')
@@ -3033,14 +3083,33 @@ function gradeAll(A, meta, R, X = null) {
       ? `The strap's signal was lost for ${lostTxt} (the Bluetooth connection dropped); noise affected only ${f(noisy, 1)} % of the rest. Lost and noisy stretches are left out of every measurement. Keeping the phone close to the strap, for example in a chest or front pocket, helps.`
       : `${f(noisy, 1)} % of the signal was noisy${lost > 0.5 ? ` and ${lostTxt} was lost` : ''}. Noisy stretches are left out of every measurement. Moisten the electrodes, tighten the strap and keep still where possible.`;
     const clk = sec => meta.start ? new Date(meta.start + sec * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : durShort(sec);
-    const lostQ = A.lost && A.lost.length ? ` The strap lost contact ${A.lost.map(sp => `at ${clk(sp.t0)}–${clk(sp.t1)}`).join(', ')} (${durShort(A.lostSec)} in all): beats went missing there, so that stretch is left out of extra beats, pauses and averages.` : '';
+    // a few spans are listed; many (a loose strap overnight) are summed up, with the longest
+    const lostQ = !(A.lost && A.lost.length) ? '' : A.lost.length <= 4
+      ? ` The strap lost contact ${A.lost.map(sp => `at ${clk(sp.t0)}–${clk(sp.t1)}`).join(', ')} (${durShort(A.lostSec)} in all): beats went missing there, so that stretch is left out of extra beats, pauses and averages.`
+      : (() => { const lg = A.lost.reduce((a, b) => (b.t1 - b.t0 > a.t1 - a.t0 ? b : a)); return ` The strap lost contact ${A.lost.length} times (${durShort(A.lostSec)} in all; longest at ${clk(lg.t0)}–${clk(lg.t1)}): beats went missing there, so those stretches are left out of extra beats, pauses and averages.`; })();
     const gapQ = A.gaps && A.gaps.length ? ` ${A.gaps.length === 1 ? 'One gap' : A.gaps.length + ' gaps'} of over 2 s with your heart rate above 100 bpm on both sides ${A.gaps.length === 1 ? 'was' : 'were'} a signal dropout, not a pause, and ${A.gaps.length === 1 ? 'is' : 'are'} not graded.` : '';
     const weakQ = A.weakSec >= 60 ? ` For ${durShort(A.weakSec)} the heartbeat spikes were much smaller than usual (the strap had probably shifted or lost some contact): heart rate was still measured, but extra beats were not judged there.` : '';
+    G.noisyRec = g === 'bord' || g === 'out';
     add('quality', { title: 'Signal quality', short: 'signal quality', value: f(100 - v) + ' % usable', g, what: 'How much of the recording was clean enough to analyse.', text: { norm: weakQ || lostQ || gapQ ? 'Good signal overall.' + lostQ + gapQ + weakQ : 'Good signal; the results are reliable.', bord: 'Part of the recording could not be used, so the results are a little less precise. ' + why + lostQ + gapQ, out: 'Much of the recording could not be used, so treat these results with caution and repeat the reading. ' + why + lostQ + gapQ }[g] }); }
+  // a noisy recording: noise can look like extra beats, so they are not graded (the count stays, marked unreliable)
+  if (G.noisyRec && G.ect) {
+    G.ect.g = 'na'; G.ect.unreliable = true;
+    G.ect.text = 'Not graded: part of the signal was noisy, and noise can look like extra beats, so this count is probably too high. Repeat the reading with moistened electrodes and a snug strap to check.';
+  }
   return G;
 }
 function overallVerdict(G) {
-  const list = Object.values(G).filter(x => x.g !== 'na' && x !== G.quality);
+  const base = verdictOf(G);
+  if (!G.noisyRec) return base;
+  base.text = base.text.replace(' No action is needed based on this reading.', '');
+  // borderline or poor signal: the warning comes first, and the verdict is never better than borderline
+  const out = G.quality.g === 'out';
+  return { g: GRADE[base.g].rank >= GRADE.bord.rank ? base.g : 'bord',
+    head: out ? 'Poor signal: treat these results with caution' : 'Partly noisy signal: some results are less reliable',
+    text: `${out ? 'Much' : 'Part'} of the recording was noisy or lost, so the extra-beat count and the highest heart rate can't be trusted and are not graded. ${base.text}` };
+}
+function verdictOf(G) {
+  const list = Object.values(G).filter(x => x && typeof x === 'object' && x.g !== 'na' && x !== G.quality);
   const urgent = list.filter(x => x.urgent && x.g === 'out'), reds = list.filter(x => x.g === 'out'), ambers = list.filter(x => x.g === 'bord'), favs = list.filter(x => x.g === 'fav');
   const join = a => { const n = a.map(x => x.short); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; };
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1), are = a => a.length > 1 ? 'are' : 'is';
@@ -3079,7 +3148,7 @@ function summaryCard(A, meta, G, OV, B, X, O) {
     }
   }
   const nE = A.ectopicBeats || 0, nP = (A.pauses || []).length, rh = worst(['ect', 'pause']);
-  rows.push(row('Rhythm', nE || nP ? [nE ? nE + ' extra beat' + (nE > 1 ? 's' : '') : '', nP ? nP + ' pause' + (nP > 1 ? 's' : '') : ''].filter(Boolean).join(', ') : 'Regular', rh ? rh.g : 'na'));
+  rows.push(row('Rhythm', nE || nP ? [nE ? nE + ' extra beat' + (nE > 1 ? 's' : '') : '', nP ? nP + ' pause' + (nP > 1 ? 's' : '') : ''].filter(Boolean).join(', ') : 'Regular', rh ? rh.g : 'na', G.ect && G.ect.unreliable && nE ? 'unreliable: noisy signal' : ''));
   const sh = worst(['pr', 'qrs', 'qtc', 'j', 't']);
   rows.push(row('ECG shape', sh && GRADE[sh.g].rank >= 2 ? 'Check ' + sh.short : 'As expected', sh ? sh.g : 'na', G.qtc && G.qtc.rate ? 'QTc not assessed (rate)' : ''));
   if (G.quality) rows.push(row('Signal quality', G.quality.value, G.quality.g));
@@ -3237,10 +3306,11 @@ function rampInvalid(r, plain) {
     mixed: 'fewer than three completed steps had a clean, measurable heart rate (signal loss in some, missing data in others).',
     peak: 'no 20-second peak heart rate could be measured.' }[why];
 }
+const EV_LOG_MAX = 200;   // event-log rows; longer logs are thinned evenly
 function renderReport(A, meta0, st, hist = []) {
   _uid = 0;
   const okKey = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? k : '';
-  const meta = Object.assign({}, meta0, { ctx: okKey(CTX, meta0.ctx), pos: okKey(POS, meta0.pos), battery: isFinite(+meta0.battery) && meta0.battery !== null && meta0.battery !== '' ? Math.round(+meta0.battery) : null });
+  const meta = Object.assign({}, meta0, { ctx: okKey(CTX, meta0.ctx), pos: CTX[meta0.ctx] && CTX[meta0.ctx].fixedPos && Object.hasOwn(CTX, meta0.ctx) ? CTX[meta0.ctx].fixedPos : okKey(POS, meta0.pos), battery: isFinite(+meta0.battery) && meta0.battery !== null && meta0.battery !== '' ? Math.round(+meta0.battery) : null });
   st = Object.assign({}, st, { sex: st.sex === 'M' || st.sex === 'F' ? st.sex : '' });
   hist = hist.filter(h => h && typeof h === 'object');
   A = ctxView(A, meta.ctx);
@@ -3306,7 +3376,8 @@ function renderReport(A, meta0, st, hist = []) {
 
   // summary
   const durTxt = recSec < 600 ? Math.floor(recSec / 60) + ' min ' + String(Math.round(recSec % 60)).padStart(2, '0') + ' s' : durShort(recSec);
-  let summ = `${ctxL ? `${esc(ctxL)}${posL ? ', ' + esc(posL.toLowerCase()) : ''}` : 'Recording'}, <b>${durTxt}</b> of ECG${pausedSec > 1 ? ` (paused ${durShort(pausedSec)})` : ''}${lostSec > 1 ? `; signal unavailable for ${durShort(lostSec)}` : ''}. `;
+  let summ = G.noisyRec ? `<b>${G.quality.g === 'out' ? 'Poor signal' : 'Partly noisy signal'}</b> (${G.quality.value}): the extra-beat count and maximum heart rate are unreliable. ` : '';
+  summ += `${ctxL ? `${esc(ctxL)}${posL ? ', ' + esc(posL.toLowerCase()) : ''}` : 'Recording'}, <b>${durTxt}</b> of ECG${pausedSec > 1 ? ` (paused ${durShort(pausedSec)})` : ''}${lostSec > 1 ? `; signal unavailable for ${durShort(lostSec)}` : ''}. `;
   summ += `Mean heart rate <b>${fmt(A.meanHR)} bpm</b> (${fmt(A.minHR.v)}–${fmt(A.maxHR.v)} bpm) across ${fmt(A.beats)} beats. `;
   summ += O ? `Orthostatic test: lying <b>${fmt(O.lieHR)} bpm</b>, peak ${fmt(O.peakHR)} bpm on standing, then <b>${fmt(O.standHR)} bpm</b> standing (+${fmt(O.sustained)} bpm). ` : isTraining && X.ER ? `${esc(TRAIN_TYPES[X.tt])}. Peak <b>${fmt(X.ER.peak20)} bpm</b> (20-s mean; ${fmt(100 * X.ER.peak20 / X.WM.v)} % of working maximum ${fmt(X.WM.v)} bpm). ${X.ER.end != null && isFinite(X.ER.hrr60) ? `Recovery ${fmt(X.ER.hrr60)} bpm in the first minute (${X.rec}). ` : X.ER.cut ? `Recovery cut short (recording stopped ${fmt(X.ER.after)} s after ${X.ER.src === 'marked' ? 'Start recovery' : 'finishing'}). ` : 'Recovery not measured. '}` : `RMSSD <b>${fmt(A.rmssd, 1)} ms</b>, SDNN ${fmt(A.sdnn, 1)} ms${A.breath ? `, breathing ${fmt(A.breath.median, 1)}/min` : ''}. `;
   summ += nEv ? `<b>${nEv} ectopic ${nEv === 1 ? 'event' : 'events'}</b> (${fmt(evPct, 2)} % of beats). ` : 'No ectopic beats detected. ';
@@ -3316,7 +3387,7 @@ function renderReport(A, meta0, st, hist = []) {
   const head = `<header class="pg-head"><span class="b"><svg viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--p-accent)"/><path d="M5 17h6l2-5 3 11 3-15 2 9h6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>ECG Recording Report</span><span>${headR}${meta.sample ? ' · <span class="sample-tag">Sample data</span>' : ''}</span></header>`;
   const kpi = (l, v, u, ch, sub) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div>${ch}<div class="s">${sub}</div></div>`;
   const bChip = (v, key) => B.state === 'ready' && key === 'rmssd' && B.lo ? chip(v < B.lo ? 'low' : v > B.hi ? 'high' : 'in', v < B.lo ? 'Below your baseline' : v > B.hi ? 'Above your baseline' : 'Within your baseline') : '';
-  const rhythmTile = kpi('Ectopy &amp; pauses', fmt(nEv), nEv === 1 ? 'event' : 'events', gchip(GRADE[G.pause.g].rank >= GRADE[G.ect.g].rank ? G.pause.g : G.ect.g), (A.pauses.length ? A.pauses.length + ' pause' + (A.pauses.length > 1 ? 's' : '') + ' > 2 s · ' : '') + fmt(evPct, 2) + ' % of beats');
+  const rhythmTile = kpi('Ectopy &amp; pauses', fmt(nEv), nEv === 1 ? 'event' : 'events', G.ect.unreliable ? gchip('na') : gchip(GRADE[G.pause.g].rank >= GRADE[G.ect.g].rank ? G.pause.g : G.ect.g), (G.ect.unreliable ? 'unreliable: noisy signal · ' : '') + (A.pauses.length ? A.pauses.length + ' pause' + (A.pauses.length > 1 ? 's' : '') + ' > 2 s · ' : '') + fmt(evPct, 2) + ' % of beats');
   let tiles;
   if (isTraining) {
     const E = X.ER || {}, W = X.WM, hi80 = A.zones.slice(3).reduce((a, z) => a + z.sec, 0);
@@ -3502,10 +3573,10 @@ ${isFinite(r.slope5) ? kvT('Final 5 minutes', (r.slope5 >= 0 ? '+' : '−') + fm
       <div class="panel"><h3>Heart rate</h3>${kv('Maximum', fmt(A.maxHR.v) + ' bpm', 'at ' + clock(A.maxHR.t) + ' · 5-beat median')}${kv('Minimum', fmt(A.minHR.v) + ' bpm', 'at ' + clock(A.minHR.t) + ' · 5-beat median')}${A.hi1 ? kv('Highest 1-min mean', fmt(A.hi1.v) + ' bpm', clock(A.hi1.t0) + ' – ' + clock(A.hi1.t1)) : ''}${A.lo1 ? kv('Lowest 1-min mean', fmt(A.lo1.v) + ' bpm', clock(A.lo1.t0) + ' – ' + clock(A.lo1.t1)) : ''}</div>
       ${thirdPanel}
     </div>
-    <div class="fig"><div class="sec-h"><h2>Heart rate over time</h2><span>${A.hrBin}-second means · shaded band = minimum to maximum</span></div>${hrChart(A, startMs, meta.pauses || [], isTraining && X.ER ? X.ER.end : null)}
+    <div class="fig"><div class="sec-h"><h2>Heart rate over time</h2><span>${A.hrBin}-second means · shaded band = minimum to maximum</span></div>${hrChart(A, startMs, meta.pauses || [], isTraining && X.ER ? X.ER.end : null, isTraining)}
       <div class="legend"><span><i style="background:var(--p-accent)"></i>Mean heart rate</span><span><i style="background:var(--p-accent);opacity:.25"></i>Range within interval</span><span><i style="background:var(--p-warn)"></i>Ectopic event</span><span><i style="background:var(--p-accent)"></i>Pause over 2 s</span></div></div>
     <div class="fig"><div class="sec-h"><h2>Heart rate distribution</h2><span>Share of normal beats in 2-bpm bins · teal under 50 bpm</span></div>${hrHistogram(A)}</div>
-    <div class="fig"><div class="sec-h"><h2>Time in heart-rate zones</h2><span>Working maximum ${fmt(X.WM.v)} bpm · ${esc(X.WM.label)}</span></div>${zoneBar(A)}</div>`);
+    ${isTraining ? `<div class="fig"><div class="sec-h"><h2>Time in heart-rate zones</h2><span>Working maximum ${fmt(X.WM.v)} bpm · ${esc(X.WM.label)}</span></div>${zoneBar(A)}</div>` : ''}`);
 
   /* ---- page 4: HRV ---- */
   const fd = A.fd || {};
@@ -3591,7 +3662,7 @@ ${isFinite(r.slope5) ? kvT('Final 5 minutes', (r.slope5 >= 0 ? '+' : '−') + fm
     <div class="sec-h"><h2>Event log</h2><span>${nEv} ectopic events · ${A.pauses.length} pauses over 2 s${psRows ? ' · recording paused ' + (meta.pauses || []).length + '×' : ''}</span></div>
     ${plain('A list of every extra beat and long gap that was detected, with the time it happened, so you or your doctor can find it in the ECG strips. The methods section explains how each value was calculated.')}
     <div class="cols2">
-      <div>${nEv ? `<table class="ev"><thead><tr><th>#</th><th>Time</th><th>Type</th><th>Coupling RR</th></tr></thead><tbody>${thin(evRowArr, 36).join('')}</tbody></table>${nEv > 36 ? `<p class="cap">Showing 36 of ${nEv} events, evenly spaced.</p>` : ''}` : '<p class="cap">No ectopic beats detected.</p>'}</div>
+      <div>${nEv ? `<table class="ev"><thead><tr><th>#</th><th>Time</th><th>Type</th><th>Coupling RR</th></tr></thead><tbody>${thin(evRowArr, EV_LOG_MAX).join('')}</tbody></table>${nEv > EV_LOG_MAX ? `<p class="cap">Showing ${EV_LOG_MAX} of ${nEv} events, evenly spaced through the recording.</p>` : ''}` : '<p class="cap">No ectopic beats detected.</p>'}</div>
       <div style="display:flex;flex-direction:column;gap:3mm">${A.pauses.length ? `<table class="ev"><thead><tr><th>Pause begins</th><th>Duration</th></tr></thead><tbody>${pRows}</tbody></table>` : '<p class="cap">No pauses longer than 2 seconds.</p>'}
         ${psRows ? `<table class="ev"><thead><tr><th>Recording paused at</th><th>For</th></tr></thead><tbody>${psRows}</tbody></table>` : ''}</div>
     </div>
@@ -3600,18 +3671,70 @@ ${isFinite(r.slope5) ? kvT('Final 5 minutes', (r.slope5 >= 0 ? '+' : '−') + fm
       <p><b>Acquisition.</b> Single-lead chest ECG from a Polar H10 at 130 samples/s (µV), recorded together with the strap’s own beat-to-beat intervals (1/1024 s resolution). Paused periods and Bluetooth drop-outs are excluded from all calculations.</p>
       <p><b>Signal conditioning.</b> Zero-phase 0.5 Hz high-pass, 40 Hz low-pass and 50 Hz notch filters. Two-second segments with flat signal, clipping or muscle noise are classed as artifact.</p>
       <p><b>Beat detection.</b> Pan–Tompkins-type energy detector with adaptive thresholds and search-back; R-peak times refined to sub-sample precision by parabolic interpolation.</p>
-      <p><b>Ectopic beats.</b> Flagged when a beat is more than 20 % premature and followed by a compensatory interval, or, if it arrives on time, only when its QRS clearly differs from the surrounding beats (local template; correlation below 0.6 or abnormal amplitude). A late beat followed by an early one, together two ordinary intervals, is a timing slip, not an extra beat; beats with a QRS under 30 % of the usual size are not judged. Beats within 3 s form one event; only consecutive ectopic beats count as a run.</p>
+      <p><b>Ectopic beats.</b> Flagged when a beat is more than 20 % premature and followed by a compensatory interval, or, if it arrives on time, only when its QRS clearly differs from the surrounding beats (local template; correlation below 0.6 or abnormal amplitude). A late beat followed by an early one, together two ordinary intervals, is a timing slip, not an extra beat; beats with a QRS under 30 % of the usual size are not judged. Each beat's signal-to-noise ratio (QRS size against the noise between beats, median of 9 beats) decides how much it can be trusted: below 15 a beat counts as noise; premature beats need 25 and shape differences 60. Beats within 10 s of a noisy stretch are not judged. Beats within 3 s form one event; only consecutive ectopic beats count as a run. When more than 5 % of the recording is noisy or lost, extra beats are not graded.</p>
       <p><b>HRV.</b> Time-domain indices follow Task Force (1996) definitions. Spectral analysis: 4 Hz resampling, linear detrending, Hann window, 5-minute segments; LF 0.04–0.15 Hz, HF 0.15–0.40 Hz. Strap intervals deviating more than 20 % from the local median are removed.</p>
       <p><b>Breathing.</b> Measured from the strap’s accelerometer (chest wall movement, about 8–10 Hz after averaging; 8.3 Hz on the H10): spectral peak of the three axes in 60-s windows, 3–42 breaths/min; windows with body movement or no clear rhythm are rejected. If fewer than 40 % of windows are usable, breathing is estimated instead (except during training, where it is reported as not measured) from R-wave amplitude modulation and respiratory sinus arrhythmia (6–42/min at rest). Breathing-linked HRV is the share of 0.033–0.4 Hz HRV power within ±0.03 Hz of the breathing frequency.</p>
       <p><b>Waveform.</b> Beats averaged in 5-minute blocks and upsampled; QRS onset by slope threshold, QRS end by following each QRS wave until its slope levels off (either polarity; not measured if no clear end), T end by the tangent method. T-wave direction comes from the averaged beats (upright when above baseline by more than 5 % of the QRS size), not single beats. QTc is the median of per-beat values; it is graded only on steady stretches (at least 60 s at 50–100 bpm, after 150 s in that range; at rest the start of the recording counts as settled), using Bazett, and is otherwise shown without a grade or reference range.</p>
       <p><b>Grading.</b> HRV norms are approximate, based on Nunan et al. 2010 (RMSSD 42 ± 15 ms, SDNN 50 ± 16 ms) adjusted for age, sex and position after Voss et al. 2015: below the 5th percentile = outside normal range, 5th–15th = borderline, above the 75th = favourable. QTc limits follow Goldenberg et al. 2006 (men ≤ 430 ms normal, 431–450 borderline; women ≤ 450, 451–470); on the short side 320–329 ms is borderline and below 320 outside; applied to the Bazett value from steady stretches. Heart-rate recovery: 12 bpm or less at 1 minute is outside the normal range (Cole et al. 1999).</p>
-      <p><b>Training.</b> Working maximum heart rate is the highest 20-s rolling mean from any training recording plus 2 % (a ramp-test plateau is used as measured); Tanaka (208 − 0.7 × age) is used only without training data. Fox, Tanaka, Nes and Gulati (women) are shown for context; a maximum more than 12 % above Tanaka is flagged. Recovery is measured from the end of exercise (marked, or the start of the final sustained fall) at 1 and 2 min; limits: active ≤ 12 bpm, passive ≤ 18 bpm at 1 min. DFA α1 (detrended fluctuation analysis, box sizes 4–16 beats) is computed in 2-min windows every 10 s from the strap's beat intervals (artifacts removed; windows with over 5 % artifacts excluded); a line fitted to α1 against heart rate on its falling part gives HRVT1 at α1 = 0.75 and HRVT2 at 0.5 (Rogers et al. 2021). LTHR is the mean heart rate of the last 20 min of a 30-min time trial (gaps excluded; at least 80 % coverage); the effort is timed from when heart rate first reaches 90 % of that value. Threshold zones follow Friel. Session maximum and minimum heart rate are taken from a 5-beat running median of normal beats, so a single stray interval cannot set them.</p>
+      <p><b>Training.</b> Working maximum heart rate is the highest 20-s rolling mean from any training recording plus 2 % (a ramp-test plateau is used as measured); Tanaka (208 − 0.7 × age) is used only without training data. Fox, Tanaka, Nes and Gulati (women) are shown for context; a maximum more than 12 % above Tanaka is flagged. Recovery is measured from the end of exercise (marked, or the start of the final sustained fall) at 1 and 2 min; limits: active ≤ 12 bpm, passive ≤ 18 bpm at 1 min. DFA α1 (detrended fluctuation analysis, box sizes 4–16 beats) is computed in 2-min windows every 10 s from the strap's beat intervals (artifacts removed; windows with over 5 % artifacts excluded); a line fitted to α1 against heart rate on its falling part gives HRVT1 at α1 = 0.75 and HRVT2 at 0.5 (Rogers et al. 2021). LTHR is the mean heart rate of the last 20 min of a 30-min time trial (gaps excluded; at least 80 % coverage); the effort is timed from when heart rate first reaches 90 % of that value. Threshold zones follow Friel. Session maximum and minimum heart rate are taken from a 5-beat running median of normal beats, so a single stray interval cannot set them; the five beats must agree within 20 %, and beats within 10 s of a noisy stretch are left out.</p>
       <p><b>Personal baseline.</b> Readings with the same context and position from the previous 30 days (minimum 5). Usual range: mean ± 1 SD of ln RMSSD; heart rate mean ± 1 SD. Exercise recovery is the fall from the 10-s peak heart rate at 60 and 120 s.</p>
     </div>
     <div class="disclaimer"><b>For general wellness and education only. Not a medical device.</b> Lead One ECG is independent open-source software, has not been evaluated or cleared by any medical regulator, and is not affiliated with or endorsed by Polar Electro or any device manufacturer. This report is produced by automated analysis of a consumer heart-rate strap and may contain errors. It must not be used to diagnose, treat, rule out or monitor any medical condition, or to make decisions about medicines or treatment. A normal result does not mean your heart is healthy. Seek medical attention for symptoms such as chest pain, fainting, palpitations or breathlessness, and share this report with a clinician if you would like it reviewed.</div>`);
 
   const total = pages.length;
-  return pages.map((inner, i) => `<div class="zoomer"><section class="page">${head}${inner}<footer class="pg-foot"><span>Lead One ECG 1.8.5 · for wellness and education only · not a medical device</span><span>Generated ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · page ${i + 1} of ${total}</span></footer></section></div>`).join('');
+  return pages.map((inner, i) => `<div class="zoomer"><section class="page">${head}${inner}<footer class="pg-foot"><span>Lead One ECG 1.8.6 · for wellness and education only · not a medical device</span><span>Generated ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · page <span class="pg-n">${i + 1}</span> of <span class="pg-t">${total}</span></span></footer></section></div>`).join('');
+}
+
+/* Report pages are A4 sheets of fixed height. After layout (fonts loaded, at zoom 1), any page whose content runs past
+   its footer moves the overflow onto continuation pages with the same header and footer: whole blocks first; a long
+   table is split between rows with its heading row repeated, and a group of cards between cards. Pictures, strips and
+   charts are never cut. A section heading is not left alone at the bottom of a page. Works on screen and in print
+   (the PDF is the browser's print of these pages). Returns the number of pages added. */
+const KEEP_WHOLE = 'svg,canvas,img,.strip,.pl-card,.kpi,.kpis,.fig,.gauge,.sec-h,.plain,.summary,.ttl,p,h1,h2,h3';
+function paginate(wrap) {
+  const over = pg => pg.scrollHeight > pg.clientHeight + 1;
+  const parts = pg => { const kids = [...pg.children]; return { head: kids.find(c => c.classList.contains('pg-head')), foot: kids.find(c => c.classList.contains('pg-foot')), blocks: kids.filter(c => !c.classList.contains('pg-head') && !c.classList.contains('pg-foot')) }; };
+  const shallow = el => { const c = el.cloneNode(false); c.removeAttribute('id'); return c; };
+  // move the tail of el into a copy of el until the page fits; returns the copy, or null if nothing could move
+  const split = (el, pg) => {
+    if (el.matches(KEEP_WHOLE)) return null;
+    if (el.tagName === 'TABLE') {
+      const body = el.tBodies[0]; if (!body || body.rows.length < 4) return null;
+      const tail = shallow(el); if (el.tHead) tail.appendChild(el.tHead.cloneNode(true)); const tb = tail.appendChild(shallow(body));
+      while (over(pg) && body.rows.length > 2) tb.insertBefore(body.rows[body.rows.length - 1], tb.firstChild);
+      if (over(pg)) { while (tb.rows.length) body.appendChild(tb.rows[0]); return null; }   // fewer than 2 rows would fit: move it whole
+      return tail;
+    }
+    const kids = [...el.children]; if (!kids.length) return null;
+    const tail = shallow(el);
+    while (over(pg) && el.children.length > 1) tail.insertBefore(el.lastElementChild, tail.firstChild);
+    if (over(pg)) { const sub = split(el.lastElementChild, pg); if (sub) tail.insertBefore(sub, tail.firstChild); }
+    if (over(pg) || !tail.children.length) { while (tail.firstChild) el.appendChild(tail.firstChild); return null; }
+    return tail;
+  };
+  let added = 0;
+  for (let i = 0, pgs = [...wrap.querySelectorAll('.page')]; i < pgs.length && added < 60; i++, pgs = [...wrap.querySelectorAll('.page')]) {
+    const pg = pgs[i]; if (!over(pg)) continue;
+    const { head, foot } = parts(pg), cont = shallow(pg);
+    if (head) cont.appendChild(head.cloneNode(true)); if (foot) cont.appendChild(foot.cloneNode(true));
+    const at = () => cont.children[head ? 1 : 0];   // moved blocks go in front of earlier ones, keeping their order
+    for (let guard = 0; over(pg) && guard < 400; guard++) {
+      const { blocks } = parts(pg); const last = blocks[blocks.length - 1]; if (!last) break;
+      const piece = split(last, pg);
+      if (piece) { cont.insertBefore(piece, at()); break; }
+      if (blocks.length < 2) break;   // one block that can't be cut: it stays (clipped) rather than loop
+      cont.insertBefore(last, at());
+    }
+    // a heading with nothing under it goes with its section
+    for (let b = parts(pg).blocks; b.length > 1 && b[b.length - 1].matches('.sec-h'); b = parts(pg).blocks) cont.insertBefore(b[b.length - 1], at());
+    if (cont.children.length > (head ? 1 : 0) + (foot ? 1 : 0)) {
+      const z = document.createElement('div'); z.className = 'zoomer'; z.appendChild(cont);
+      const host = pg.parentElement.classList.contains('zoomer') ? pg.parentElement : pg; host.after(z); added++;
+    }
+  }
+  const all = [...wrap.querySelectorAll('.page')];
+  all.forEach((pg, i) => { const n = pg.querySelector('.pg-n'), t = pg.querySelector('.pg-t'); if (n) n.textContent = i + 1; if (t) t.textContent = all.length; });
+  return added;
 }
 
 /* Copyright (C) 2026 Anonaconda Code Lab · SPDX-License-Identifier: GPL-3.0-or-later
@@ -3806,7 +3929,7 @@ const S = {
 function show(id) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
   document.body.dataset.screen = id; window.scrollTo(0, 0);
-  if (id === 'scrReport') fitPages();
+  if (id === 'scrReport') layoutReport();
 }
 let toastT;
 function toast(msg, ms = 4200) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, ms); }
@@ -3927,7 +4050,7 @@ const CTX_HINTS = {
 };
 function showTrainOpts() {
   $('#ctxHint').hidden = !CTX_HINTS[S.ctx]; $('#ctxHint').textContent = CTX_HINTS[S.ctx] || '';
-  $('#posField').hidden = !!(CTX[S.ctx] && CTX[S.ctx].noPos);
+  $('#posField').hidden = !!(CTX[S.ctx] && (CTX[S.ctx].noPos || CTX[S.ctx].fixedPos));
   // auto-stop doesn't apply to the orthostatic test (it stops itself after 6 minutes) or to training (it runs until the
   // person stops it); the switch is hidden for both, and the saved setting is kept for the other contexts
   $('.setup .auto').hidden = S.ctx === 'ortho' || S.ctx === 'training';
@@ -4294,6 +4417,7 @@ function onData(ev) {
   else if (S.prevTs !== null) { const exp = Number(ts - S.prevTs) / 1e9 * FS; if (exp > count + 0.5 * FS && exp < 3600 * FS) pushGap(Math.round(exp - count)); }
   S.prevTs = ts; S.lastWall = now; S.lastEcg = now; if (S.kicks) { S.kicks = 0; $('#recConn').textContent = 'Connected'; $('#recConn').classList.remove('bad'); }
   for (let i = 0; i < count; i++) {
+    if (S.total >= MAX_SAMPLES) break;   // the 8-hour cap is exact: the last packet is cut, so the file opens again
     const o = 10 + i * 3; let s = v.getUint8(o) | (v.getUint8(o + 1) << 8) | (v.getUint8(o + 2) << 16); if (s & 0x800000) s -= 0x1000000;
     if (S.paused) { pushSample(GAP); S.pausedSamples++; } else pushSample(s);
     const f = S.liveLP(S.liveHP(s)); S.live[S.livePos] = f; S.livePos = (S.livePos + 1) % S.live.length;
@@ -4305,7 +4429,7 @@ function onData(ev) {
 }
 function sessionMeta(status) {
   return { id: S.sessionId, start: S.startMs, status, samples: S.total, gap: S.gapSamples, paused: S.pausedSamples, pauses: S.pauses, rr: S.rr,
-    ctx: S.ctx, pos: CTX[S.ctx] && CTX[S.ctx].noPos ? '' : S.pos, standMark: S.standMark, notes: S.notes || '', trainType: S.trainType || '', recovery: S.recovery || '', plan: S.plan || null, planT0: planT0Now(), recMark: S.recMark, stopWhy: S.stopWhy || '', device: S.devName, fw: S.fw, battery: S.battery, accFs: S.acc.fs || 0, accT0: S.acc.t0 || 0 };
+    ctx: S.ctx, pos: CTX[S.ctx] && CTX[S.ctx].noPos ? '' : CTX[S.ctx] && CTX[S.ctx].fixedPos ? CTX[S.ctx].fixedPos : S.pos, standMark: S.standMark, notes: S.notes || '', trainType: S.trainType || '', recovery: S.recovery || '', plan: S.plan || null, planT0: planT0Now(), recMark: S.recMark, stopWhy: S.stopWhy || '', device: S.devName, fw: S.fw, battery: S.battery, accFs: S.acc.fs || 0, accT0: S.acc.t0 || 0 };
 }
 
 /* ---------- start / pause / stop ---------- */
@@ -4337,7 +4461,7 @@ async function startRecording() {
   if (NATIVE) LeadOneNative.recording(true, 'Recording ECG. It continues with the screen off.');   // foreground service: keeps recording with the screen off
   $('#notesIn').value = ''; upNotes();
   $('#recBatt').textContent = S.battery != null ? S.battery + '%' : '--';
-  $('#recCtx').textContent = [S.ctx && CTX[S.ctx].label, S.pos && !(CTX[S.ctx] && CTX[S.ctx].noPos) && POS[S.pos].label].filter(Boolean).join(' · ') || 'No context selected';
+  $('#recCtx').textContent = [S.ctx && CTX[S.ctx].label, S.pos && !(CTX[S.ctx] && (CTX[S.ctx].noPos || CTX[S.ctx].fixedPos)) && POS[S.pos].label].filter(Boolean).join(' · ') || 'No context selected';
   $('#btnRecov').hidden = S.ctx !== 'training'; $('#btnRecov').disabled = false; $('#btnRecov').textContent = 'Start recovery';
   $('#stepPanel').hidden = !(S.trainType === 'ramp' || S.trainType === 'lthr' || S.trainType === 'dfa' || S.ctx === 'ortho' || (S.trainType === 'intervals' && S.plan)); $('#stepPanel').classList.remove('go');
   $('#btnIntervals').hidden = !(S.trainType === 'intervals' && S.plan);
@@ -4380,7 +4504,7 @@ async function stopRecording(why) {
   $('#doneDur').textContent = hms((S.total - S.pausedSamples - S.gapSamples) / FS);
   $('#doneStart').textContent = new Date(S.startMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   $('#doneGap').textContent = (S.pausedSamples || S.gapSamples) ? durText(S.pausedSamples / FS) + ' / ' + durText(S.gapSamples / FS) : 'None';
-  show('scrDone'); refreshPast(); autoSummary();
+  updSaveNote(); show('scrDone'); refreshPast(); autoSummary();
   setDev(S.connected ? 'on' : 'off', S.connected ? (S.device.name || 'Polar H10') : 'Polar H10 disconnected', S.connected ? devMetaText() : 'Tap Connect to reconnect.');
 }
 
@@ -4712,7 +4836,19 @@ async function renderInto() {
   // sample reports never show the user's own profile: a fixed, made-up one (no name, age 40)
   const st = meta.sample ? { name: '', sex: 'M', dob: new Date(new Date(meta.start).getFullYear() - 40, 0, 1).toISOString().slice(0, 10) } : getSettings();
   const hist = meta.sample ? sampleHistory(S.analysis, meta) : await getHistory();
-  $('#reportPages').innerHTML = renderReport(S.analysis, meta, st, hist);
+  $('#reportPages').innerHTML = renderReport(S.analysis, meta, st, hist); $('#reportPages').dataset.paged = ''; updSaveNote();
+  layoutReport();
+}
+// pages can only be measured while the report is on screen: content that runs past a page moves to continuation
+// pages once, the first time the report is shown after rendering (at zoom 1, with the fonts loaded)
+function layoutReport() {
+  const wrap = $('#reportPages'); if (!wrap) return;
+  if (wrap.dataset.paged === '' && document.body.dataset.screen === 'scrReport') {
+    if (document.fonts && document.fonts.status !== 'loaded') { document.fonts.ready.then(layoutReport); return; }
+    for (const z of wrap.querySelectorAll('.zoomer')) z.style.zoom = 1;
+    try { paginate(wrap); } catch (e) { console.error(e); }
+    wrap.dataset.paged = '1';
+  }
   fitPages();
 }
 function fitPages() {
@@ -4731,13 +4867,13 @@ $('#btnDetails').onclick = () => {
   S.dTT = TRAIN_TYPES[S.meta.trainType] ? S.meta.trainType : 'session'; S.dRec = S.meta.recovery === 'passive' ? 'passive' : 'active';
   stickyChips($('#ttChips2'), TT_CHIPS, () => S.dTT, v => { S.dTT = v; $('#planField2').hidden = v !== 'intervals'; }); stickyChips($('#recChips2'), REC_CHIPS, () => S.dRec, v => { S.dRec = v; });
   S.getPlan2 = planUI('2', cleanPlan(S.meta.plan)); $('#planField2').hidden = S.dTT !== 'intervals';
-  $('#trainOpts2').hidden = chipVal($('#ctxChips2')) !== 'training';
-  $('#ctxChips2').onclick = () => setTimeout(() => { $('#trainOpts2').hidden = chipVal($('#ctxChips2')) !== 'training'; });
+  const ctxShow2 = () => { const c = chipVal($('#ctxChips2')); $('#trainOpts2').hidden = c !== 'training'; $('#posChips2').parentElement.hidden = !!(CTX[c] && (CTX[c].noPos || CTX[c].fixedPos)); };
+  ctxShow2(); $('#ctxChips2').onclick = () => setTimeout(ctxShow2);
 };
 $('#btnDetailsCancel').onclick = () => { $('#detailsPanel').hidden = true; };
 $('#btnDetailsSave').onclick = async () => {
   const wasTraining = S.meta.ctx === 'training', oldPlan = JSON.stringify(S.meta.plan || null);
-  S.meta.ctx = chipVal($('#ctxChips2')); S.meta.pos = chipVal($('#posChips2')); S.meta.notes = str($('#notesIn2').value.trim(), 200);
+  S.meta.ctx = chipVal($('#ctxChips2')); S.meta.pos = CTX[S.meta.ctx] && CTX[S.meta.ctx].fixedPos ? CTX[S.meta.ctx].fixedPos : chipVal($('#posChips2')); S.meta.notes = str($('#notesIn2').value.trim(), 200);
   if (S.meta.ctx === 'training') { S.meta.trainType = S.dTT; S.meta.recovery = S.dRec; S.meta.plan = S.dTT === 'intervals' ? S.getPlan2() : null; } else { S.meta.trainType = ''; S.meta.recovery = ''; S.meta.plan = null; }
   // the app's timing belongs to the plan it timed: a different plan chosen here is lined up with Start recovery instead
   if (JSON.stringify(S.meta.plan || null) !== oldPlan) S.meta.planT0 = null;
@@ -4775,6 +4911,13 @@ function unb64(str) { const bin = atob(str), u8 = new Uint8Array(bin.length); fo
 // compare are easy to spot: 2026-10-26_ECG_0712_morning
 const fileStamp = (d, ctx) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '_ECG_' + pad2(d.getHours()) + pad2(d.getMinutes())
   + (ctx && /^[a-z]+$/.test(ctx) ? '_' + ctx : '');
+// the raw recording is the only full copy: until it is saved as a file, the done screen and the report say so
+function updSaveNote() {
+  const m = S.meta || {}, saved = !!(m.sample || m._fromFile || m._fileSaved);
+  $('#repSaveNote').hidden = saved; $('#doneSaveNote').hidden = !!m._fileSaved;
+  $('#btnSaveRec').textContent = m._fileSaved ? '1. Recording file saved ✓ (save again)' : '1. Save recording file';
+  $('#btnSaveRec').classList.toggle('primary', !m._fileSaved);
+}
 function saveRecordingFile() {
   if (!S.raw) return;
   const bytes = new Uint8Array(S.raw.buffer, S.raw.byteOffset, S.raw.byteLength); let bin = '';
@@ -4785,6 +4928,7 @@ function saveRecordingFile() {
       gap: m.gap, paused: m.paused, pauses: m.pauses, rr: m.rr, gapMarker: GAP, samples: btoa(bin),
       trainType: m.trainType || '', recovery: m.recovery || '', recMark: m.recMark, stopWhy: m.stopWhy || '', plan: m.plan || null, planT0: m.planT0, standMark: m.standMark,
       accFs: m._acc ? m._acc.fs : 0, accT0: m._acc ? m._acc.t0 : 0, acc: m._acc ? b64(new Uint8Array(m._acc.data.buffer, m._acc.data.byteOffset, m._acc.data.byteLength)) : '' }));
+  m._fileSaved = true; updSaveNote();
 }
 async function openFile(file) {
   if (file.size > MAX_FILE) { toast('This file is too large to be an H10 recording.'); return; }
@@ -4795,8 +4939,9 @@ async function openFile(file) {
       if (HIST_FORMATS.includes(j.format)) { importHistoryFile(file); return; }
       if (!REC_FORMATS.includes(j.format)) throw new Error('This file was not saved by Lead One ECG.');
       const bin = atob(j.samples), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      if (u8.length % 4 || u8.length / 4 > MAX_SAMPLES) throw new Error('This recording file is damaged.');
-      raw = new Int32Array(u8.buffer);
+      // up to 10 s over the cap: 8-hour recordings saved by 1.8.5 and earlier run one packet past it; cut to the cap
+      if (u8.length % 4 || u8.length / 4 > MAX_SAMPLES + 10 * FS) throw new Error('This recording file is damaged.');
+      raw = new Int32Array(u8.buffer); if (raw.length > MAX_SAMPLES) raw = raw.slice(0, MAX_SAMPLES);
       meta = cleanMeta(Object.assign({}, j, { source: file.name }));
       if (typeof j.acc === 'string' && j.acc && accRateOk(j.accFs)) {
         const a8 = unb64(j.acc); if (a8.length % 6 === 0 && a8.length / 6 <= 8 * 3600 * j.accFs + 100) meta._acc = { fs: j.accFs, t0: Math.max(0, +j.accT0 || 0), data: new Int16Array(a8.buffer) };
@@ -4815,7 +4960,7 @@ async function openFile(file) {
       meta = cleanMeta({ id: 'file-' + st0, start: st0, device: 'Polar H10', source: file.name });
     }
   } catch (e) { toast(e.message || 'This file could not be read.', 6000); return; }
-  runReport(raw, meta);
+  meta._fromFile = true; runReport(raw, meta);
 }
 
 /* ---------- recordings on this device ---------- */

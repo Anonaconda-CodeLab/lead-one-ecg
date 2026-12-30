@@ -49,3 +49,28 @@ test('short and empty recordings', async () => {
   assert.ok(A.rmssd > 0 && A.breath, '1-minute reading analysed');
   await assert.rejects(L.analyze(new Int32Array(130 * 10), {}), /shorter than 30 seconds/);
 });
+
+test('weak, fuzzy signal: false beats between real ones are not counted as extra beats or set the heart rate', async () => {
+  const d = L.makeDemo(12, 7, 'rest');
+  const clean = await L.analyze(d.raw, { age: 45 });
+  // minutes 3 to 8: the QRS shrinks to a third, muscle noise rises, and spikes land between most beats
+  const x = Int32Array.from(d.raw), FS = 130; let s = 1;
+  const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296) - 0.5;
+  let lo = Infinity, hi = -Infinity; for (let i = 0; i < 4 * FS; i++) { lo = Math.min(lo, x[i]); hi = Math.max(hi, x[i]); }
+  const R = hi - lo, base = x.slice(0, 4 * FS).reduce((a, b) => a + b, 0) / (4 * FS);
+  for (let i = 180 * FS; i < 480 * FS; i++) x[i] = base + 0.35 * (x[i] - base) + R * 0.06 * rnd();
+  for (const b of clean.r.filter(r => r > 180 * FS && r < 478 * FS)) if (rnd() > 0.3) {
+    const at = b + Math.round((0.35 + 0.3 * (rnd() + 0.5)) * 0.9 * FS); for (let j = -2; j <= 2; j++) x[at + j] += R * 0.4 * (1 - Math.abs(j) / 3);
+  }
+  const A = await L.analyze(x, { age: 45 });
+  assert.ok(A.ectopicBeats <= clean.ectopicBeats + 1, `extra beats ${A.ectopicBeats} vs ${clean.ectopicBeats} clean`);
+  near(A.maxHR.v, clean.maxHR.v, 2, 'max HR'); near(A.minHR.v, clean.minHR.v, 2, 'min HR');
+  const old = await L.analyze(x, { age: 45, snrNoise: 0, snrShape: 0, snrPrem: 0, noiseEdge: 0, steady: 0 });
+  assert.ok(old.ectopicBeats > A.ectopicBeats + 3, 'the test signal does fool the checks when they are off');
+});
+
+test('max and min heart rate need a steady run of beats', async () => {
+  const d = L.makeDemo(8, 7, 'rest');
+  const A = await L.analyze(d.raw, { age: 45 }), B = await L.analyze(d.raw, { age: 45, steady: 0 });
+  near(A.maxHR.v, B.maxHR.v, 3, 'a clean recording keeps its maximum'); near(A.minHR.v, B.minHR.v, 3, 'and its minimum');
+});

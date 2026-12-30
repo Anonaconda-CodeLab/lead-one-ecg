@@ -1,4 +1,4 @@
-Lead One ECG 1.8.5, Android app: licences of the components it adds to the web app (those are in licences.txt).
+Lead One ECG 1.8.6, Android app: licences of the components it adds to the web app (those are in licences.txt).
 
 ==============================================================================
 Capacitor 8.5.3 (@capacitor/android and @capacitor/core)

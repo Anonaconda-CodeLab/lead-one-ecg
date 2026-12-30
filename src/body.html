@@ -191,9 +191,10 @@
       <div><b id="doneGap">—</b><span>Paused / signal lost</span></div>
     </div>
     <div id="doneSum" translate="no" aria-live="polite" hidden></div>
-    <button id="btnView" class="btn-start" style="min-height:84px;font-size:24px">View full report</button>
+    <p class="note save-first" id="doneSaveNote"><b>Save the recording file first.</b> It holds the raw ECG, and the full report can always be made again from it, in this app or in a later version with better analysis. A PDF is only a printout: it can't be analysed again. The copy kept inside the app is lost if browser data is cleared, the app is uninstalled or the phone is changed.</p>
+    <button id="btnSaveRec" class="btn primary save-big">1. Save recording file</button>
+    <button id="btnView" class="btn-start" style="min-height:84px;font-size:24px">2. View full report</button>
     <div class="acts-row" style="justify-content:center">
-      <button id="btnSaveRec" class="btn">Save recording file</button>
       <button id="btnNew" class="btn">New recording</button>
     </div>
   </section>
@@ -213,6 +214,7 @@
       <button id="btnSaveRec2" class="btn">Save recording</button>
       <button id="btnPdf" class="btn primary">Save as PDF</button>
     </div>
+    <p class="note save-first" id="repSaveNote" hidden><b>This recording isn’t saved as a file yet.</b> It holds the raw ECG, and the full report can always be made again from it, in this app or in a later version with better analysis. A PDF is only a printout: it can't be analysed again. The copy kept inside the app is lost if browser data is cleared, the app is uninstalled or the phone is changed. Tap <b>Save recording</b> above.</p>
     <div id="detailsPanel" class="details-panel" hidden>
       <div class="field"><label>Recording context</label><div class="chips" id="ctxChips2"></div></div>
       <div class="field"><label>Body position</label><div class="chips" id="posChips2"></div></div>

@@ -186,9 +186,9 @@ test('Details: choosing a different interval plan drops the app timing; the same
   let stored = { id: 'r1', plan: { w: 20, r: 10, n: 8 }, planT0: 13 }; const dom = {};
   const $ = sel => dom[sel] || (dom[sel] = { value: '', hidden: false, onclick: null, val: { '#ctxChips2': 'training', '#posChips2': 'sitting' }[sel] });
   const src = decl("$('#btnDetailsSave').onclick = async () => {", '\n};').replace("$('#btnDetailsSave').onclick = async () => {", 'return async () => {');
-  const save = new Function('S', '$', 'chipVal', 'str', 'analyze', 'analyzeOpts', 'getSession', 'putSession', 'putHistory', 'historyEntry', 'renderInto', 'toast',
+  const save = new Function('S', '$', 'chipVal', 'str', 'analyze', 'analyzeOpts', 'getSession', 'putSession', 'putHistory', 'historyEntry', 'renderInto', 'toast', 'CTX',
     src)(S, $, el => el.val, s => s, null, null,
-    async () => JSON.parse(JSON.stringify(stored)), async s => { stored = JSON.parse(JSON.stringify(s)); }, /* a copy, as from IndexedDB */ async () => {}, () => ({}), async () => {}, () => {});
+    async () => JSON.parse(JSON.stringify(stored)), async s => { stored = JSON.parse(JSON.stringify(s)); }, /* a copy, as from IndexedDB */ async () => {}, () => ({}), async () => {}, () => {}, { training: {}, sleep: { fixedPos: 'lying' } });
   S.getPlan2 = () => ({ w: 20, r: 10, n: 8 }); await save();
   assert.equal(S.meta.planT0, 13, 'same plan: still timed'); assert.equal(stored.planT0, 13);
   S.getPlan2 = () => ({ w: 30, r: 30, n: 10 }); await save();

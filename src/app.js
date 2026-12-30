@@ -38,7 +38,7 @@ const S = {
 function show(id) {
   for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
   document.body.dataset.screen = id; window.scrollTo(0, 0);
-  if (id === 'scrReport') fitPages();
+  if (id === 'scrReport') layoutReport();
 }
 let toastT;
 function toast(msg, ms = 4200) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, ms); }
@@ -159,7 +159,7 @@ const CTX_HINTS = {
 };
 function showTrainOpts() {
   $('#ctxHint').hidden = !CTX_HINTS[S.ctx]; $('#ctxHint').textContent = CTX_HINTS[S.ctx] || '';
-  $('#posField').hidden = !!(CTX[S.ctx] && CTX[S.ctx].noPos);
+  $('#posField').hidden = !!(CTX[S.ctx] && (CTX[S.ctx].noPos || CTX[S.ctx].fixedPos));
   // auto-stop doesn't apply to the orthostatic test (it stops itself after 6 minutes) or to training (it runs until the
   // person stops it); the switch is hidden for both, and the saved setting is kept for the other contexts
   $('.setup .auto').hidden = S.ctx === 'ortho' || S.ctx === 'training';
@@ -526,6 +526,7 @@ function onData(ev) {
   else if (S.prevTs !== null) { const exp = Number(ts - S.prevTs) / 1e9 * FS; if (exp > count + 0.5 * FS && exp < 3600 * FS) pushGap(Math.round(exp - count)); }
   S.prevTs = ts; S.lastWall = now; S.lastEcg = now; if (S.kicks) { S.kicks = 0; $('#recConn').textContent = 'Connected'; $('#recConn').classList.remove('bad'); }
   for (let i = 0; i < count; i++) {
+    if (S.total >= MAX_SAMPLES) break;   // the 8-hour cap is exact: the last packet is cut, so the file opens again
     const o = 10 + i * 3; let s = v.getUint8(o) | (v.getUint8(o + 1) << 8) | (v.getUint8(o + 2) << 16); if (s & 0x800000) s -= 0x1000000;
     if (S.paused) { pushSample(GAP); S.pausedSamples++; } else pushSample(s);
     const f = S.liveLP(S.liveHP(s)); S.live[S.livePos] = f; S.livePos = (S.livePos + 1) % S.live.length;
@@ -537,7 +538,7 @@ function onData(ev) {
 }
 function sessionMeta(status) {
   return { id: S.sessionId, start: S.startMs, status, samples: S.total, gap: S.gapSamples, paused: S.pausedSamples, pauses: S.pauses, rr: S.rr,
-    ctx: S.ctx, pos: CTX[S.ctx] && CTX[S.ctx].noPos ? '' : S.pos, standMark: S.standMark, notes: S.notes || '', trainType: S.trainType || '', recovery: S.recovery || '', plan: S.plan || null, planT0: planT0Now(), recMark: S.recMark, stopWhy: S.stopWhy || '', device: S.devName, fw: S.fw, battery: S.battery, accFs: S.acc.fs || 0, accT0: S.acc.t0 || 0 };
+    ctx: S.ctx, pos: CTX[S.ctx] && CTX[S.ctx].noPos ? '' : CTX[S.ctx] && CTX[S.ctx].fixedPos ? CTX[S.ctx].fixedPos : S.pos, standMark: S.standMark, notes: S.notes || '', trainType: S.trainType || '', recovery: S.recovery || '', plan: S.plan || null, planT0: planT0Now(), recMark: S.recMark, stopWhy: S.stopWhy || '', device: S.devName, fw: S.fw, battery: S.battery, accFs: S.acc.fs || 0, accT0: S.acc.t0 || 0 };
 }
 
 /* ---------- start / pause / stop ---------- */
@@ -569,7 +570,7 @@ async function startRecording() {
   if (NATIVE) LeadOneNative.recording(true, 'Recording ECG. It continues with the screen off.');   // foreground service: keeps recording with the screen off
   $('#notesIn').value = ''; upNotes();
   $('#recBatt').textContent = S.battery != null ? S.battery + '%' : '--';
-  $('#recCtx').textContent = [S.ctx && CTX[S.ctx].label, S.pos && !(CTX[S.ctx] && CTX[S.ctx].noPos) && POS[S.pos].label].filter(Boolean).join(' · ') || 'No context selected';
+  $('#recCtx').textContent = [S.ctx && CTX[S.ctx].label, S.pos && !(CTX[S.ctx] && (CTX[S.ctx].noPos || CTX[S.ctx].fixedPos)) && POS[S.pos].label].filter(Boolean).join(' · ') || 'No context selected';
   $('#btnRecov').hidden = S.ctx !== 'training'; $('#btnRecov').disabled = false; $('#btnRecov').textContent = 'Start recovery';
   $('#stepPanel').hidden = !(S.trainType === 'ramp' || S.trainType === 'lthr' || S.trainType === 'dfa' || S.ctx === 'ortho' || (S.trainType === 'intervals' && S.plan)); $('#stepPanel').classList.remove('go');
   $('#btnIntervals').hidden = !(S.trainType === 'intervals' && S.plan);
@@ -612,7 +613,7 @@ async function stopRecording(why) {
   $('#doneDur').textContent = hms((S.total - S.pausedSamples - S.gapSamples) / FS);
   $('#doneStart').textContent = new Date(S.startMs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   $('#doneGap').textContent = (S.pausedSamples || S.gapSamples) ? durText(S.pausedSamples / FS) + ' / ' + durText(S.gapSamples / FS) : 'None';
-  show('scrDone'); refreshPast(); autoSummary();
+  updSaveNote(); show('scrDone'); refreshPast(); autoSummary();
   setDev(S.connected ? 'on' : 'off', S.connected ? (S.device.name || 'Polar H10') : 'Polar H10 disconnected', S.connected ? devMetaText() : 'Tap Connect to reconnect.');
 }
 
@@ -944,7 +945,19 @@ async function renderInto() {
   // sample reports never show the user's own profile: a fixed, made-up one (no name, age 40)
   const st = meta.sample ? { name: '', sex: 'M', dob: new Date(new Date(meta.start).getFullYear() - 40, 0, 1).toISOString().slice(0, 10) } : getSettings();
   const hist = meta.sample ? sampleHistory(S.analysis, meta) : await getHistory();
-  $('#reportPages').innerHTML = renderReport(S.analysis, meta, st, hist);
+  $('#reportPages').innerHTML = renderReport(S.analysis, meta, st, hist); $('#reportPages').dataset.paged = ''; updSaveNote();
+  layoutReport();
+}
+// pages can only be measured while the report is on screen: content that runs past a page moves to continuation
+// pages once, the first time the report is shown after rendering (at zoom 1, with the fonts loaded)
+function layoutReport() {
+  const wrap = $('#reportPages'); if (!wrap) return;
+  if (wrap.dataset.paged === '' && document.body.dataset.screen === 'scrReport') {
+    if (document.fonts && document.fonts.status !== 'loaded') { document.fonts.ready.then(layoutReport); return; }
+    for (const z of wrap.querySelectorAll('.zoomer')) z.style.zoom = 1;
+    try { paginate(wrap); } catch (e) { console.error(e); }
+    wrap.dataset.paged = '1';
+  }
   fitPages();
 }
 function fitPages() {
@@ -963,13 +976,13 @@ $('#btnDetails').onclick = () => {
   S.dTT = TRAIN_TYPES[S.meta.trainType] ? S.meta.trainType : 'session'; S.dRec = S.meta.recovery === 'passive' ? 'passive' : 'active';
   stickyChips($('#ttChips2'), TT_CHIPS, () => S.dTT, v => { S.dTT = v; $('#planField2').hidden = v !== 'intervals'; }); stickyChips($('#recChips2'), REC_CHIPS, () => S.dRec, v => { S.dRec = v; });
   S.getPlan2 = planUI('2', cleanPlan(S.meta.plan)); $('#planField2').hidden = S.dTT !== 'intervals';
-  $('#trainOpts2').hidden = chipVal($('#ctxChips2')) !== 'training';
-  $('#ctxChips2').onclick = () => setTimeout(() => { $('#trainOpts2').hidden = chipVal($('#ctxChips2')) !== 'training'; });
+  const ctxShow2 = () => { const c = chipVal($('#ctxChips2')); $('#trainOpts2').hidden = c !== 'training'; $('#posChips2').parentElement.hidden = !!(CTX[c] && (CTX[c].noPos || CTX[c].fixedPos)); };
+  ctxShow2(); $('#ctxChips2').onclick = () => setTimeout(ctxShow2);
 };
 $('#btnDetailsCancel').onclick = () => { $('#detailsPanel').hidden = true; };
 $('#btnDetailsSave').onclick = async () => {
   const wasTraining = S.meta.ctx === 'training', oldPlan = JSON.stringify(S.meta.plan || null);
-  S.meta.ctx = chipVal($('#ctxChips2')); S.meta.pos = chipVal($('#posChips2')); S.meta.notes = str($('#notesIn2').value.trim(), 200);
+  S.meta.ctx = chipVal($('#ctxChips2')); S.meta.pos = CTX[S.meta.ctx] && CTX[S.meta.ctx].fixedPos ? CTX[S.meta.ctx].fixedPos : chipVal($('#posChips2')); S.meta.notes = str($('#notesIn2').value.trim(), 200);
   if (S.meta.ctx === 'training') { S.meta.trainType = S.dTT; S.meta.recovery = S.dRec; S.meta.plan = S.dTT === 'intervals' ? S.getPlan2() : null; } else { S.meta.trainType = ''; S.meta.recovery = ''; S.meta.plan = null; }
   // the app's timing belongs to the plan it timed: a different plan chosen here is lined up with Start recovery instead
   if (JSON.stringify(S.meta.plan || null) !== oldPlan) S.meta.planT0 = null;
@@ -1007,6 +1020,13 @@ function unb64(str) { const bin = atob(str), u8 = new Uint8Array(bin.length); fo
 // compare are easy to spot: 2026-10-26_ECG_0712_morning
 const fileStamp = (d, ctx) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '_ECG_' + pad2(d.getHours()) + pad2(d.getMinutes())
   + (ctx && /^[a-z]+$/.test(ctx) ? '_' + ctx : '');
+// the raw recording is the only full copy: until it is saved as a file, the done screen and the report say so
+function updSaveNote() {
+  const m = S.meta || {}, saved = !!(m.sample || m._fromFile || m._fileSaved);
+  $('#repSaveNote').hidden = saved; $('#doneSaveNote').hidden = !!m._fileSaved;
+  $('#btnSaveRec').textContent = m._fileSaved ? '1. Recording file saved ✓ (save again)' : '1. Save recording file';
+  $('#btnSaveRec').classList.toggle('primary', !m._fileSaved);
+}
 function saveRecordingFile() {
   if (!S.raw) return;
   const bytes = new Uint8Array(S.raw.buffer, S.raw.byteOffset, S.raw.byteLength); let bin = '';
@@ -1017,6 +1037,7 @@ function saveRecordingFile() {
       gap: m.gap, paused: m.paused, pauses: m.pauses, rr: m.rr, gapMarker: GAP, samples: btoa(bin),
       trainType: m.trainType || '', recovery: m.recovery || '', recMark: m.recMark, stopWhy: m.stopWhy || '', plan: m.plan || null, planT0: m.planT0, standMark: m.standMark,
       accFs: m._acc ? m._acc.fs : 0, accT0: m._acc ? m._acc.t0 : 0, acc: m._acc ? b64(new Uint8Array(m._acc.data.buffer, m._acc.data.byteOffset, m._acc.data.byteLength)) : '' }));
+  m._fileSaved = true; updSaveNote();
 }
 async function openFile(file) {
   if (file.size > MAX_FILE) { toast('This file is too large to be an H10 recording.'); return; }
@@ -1027,8 +1048,9 @@ async function openFile(file) {
       if (HIST_FORMATS.includes(j.format)) { importHistoryFile(file); return; }
       if (!REC_FORMATS.includes(j.format)) throw new Error('This file was not saved by {{APP_NAME}}.');
       const bin = atob(j.samples), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      if (u8.length % 4 || u8.length / 4 > MAX_SAMPLES) throw new Error('This recording file is damaged.');
-      raw = new Int32Array(u8.buffer);
+      // up to 10 s over the cap: 8-hour recordings saved by 1.8.5 and earlier run one packet past it; cut to the cap
+      if (u8.length % 4 || u8.length / 4 > MAX_SAMPLES + 10 * FS) throw new Error('This recording file is damaged.');
+      raw = new Int32Array(u8.buffer); if (raw.length > MAX_SAMPLES) raw = raw.slice(0, MAX_SAMPLES);
       meta = cleanMeta(Object.assign({}, j, { source: file.name }));
       if (typeof j.acc === 'string' && j.acc && accRateOk(j.accFs)) {
         const a8 = unb64(j.acc); if (a8.length % 6 === 0 && a8.length / 6 <= 8 * 3600 * j.accFs + 100) meta._acc = { fs: j.accFs, t0: Math.max(0, +j.accT0 || 0), data: new Int16Array(a8.buffer) };
@@ -1047,7 +1069,7 @@ async function openFile(file) {
       meta = cleanMeta({ id: 'file-' + st0, start: st0, device: 'Polar H10', source: file.name });
     }
   } catch (e) { toast(e.message || 'This file could not be read.', 6000); return; }
-  runReport(raw, meta);
+  meta._fromFile = true; runReport(raw, meta);
 }
 
 /* ---------- recordings on this device ---------- */

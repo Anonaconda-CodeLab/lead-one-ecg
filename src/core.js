@@ -742,14 +742,36 @@ function qtcSteady(A, restStart) {
    beats need less shape evidence. Not judged: noisy beats, and weak ones (QRS too small to time or shape reliably).
    A beat that comes LATE and is followed by an early one, the two adding up to two ordinary intervals, is the same
    rhythm with the R peak timed on the wrong part of the QRS: a detection slip, not an ectopic beat. */
-function classifyBeats({ nb, rr, rrOk, lmed, corr, amp, noise, weak }) {
+/* each beat's signal-to-noise: the QRS peak-to-peak (-46 to +62 ms) against the electrode and muscle noise between
+   beats (RMS of the sample-to-sample change from 55 to 85 % of the way to the next beat: after the T wave, before the
+   next P). A clean recording at rest gives 100-1000, during exercise 50-150; a weak, fuzzy signal a few tens. The last
+   beat uses the interval before it. */
+const SNR_NOISE = 15, SNR_SHAPE = 60, SNR_PREM = 25, NOISE_EDGE = 10, STEADY = 0.2;
+function localMedian(v, h) {
+  const out = new Float64Array(v.length);
+  for (let k = 0; k < v.length; k++) { const w = []; for (let i = Math.max(0, k - h); i <= Math.min(v.length - 1, k + h); i++) if (Number.isFinite(v[i])) w.push(v[i]);
+    w.sort((a, b) => a - b); out[k] = w.length ? w[w.length >> 1] : Infinity; }
+  return out;
+}
+function beatSnr(sig, r, n) {
+  const nb = r.length, out = new Float64Array(nb).fill(Infinity);
+  for (let k = 0; k < nb; k++) {
+    const c = r[k], nx = k + 1 < nb ? r[k + 1] : (k > 0 ? c + (c - r[k - 1]) : null); if (nx == null || nx >= n) continue;
+    let mx = -Infinity, mn = Infinity; for (let i = Math.max(0, c - 6); i <= Math.min(n - 1, c + 8); i++) { if (sig[i] > mx) mx = sig[i]; if (sig[i] < mn) mn = sig[i]; }
+    const a = Math.round(c + 0.55 * (nx - c)), b = Math.round(c + 0.85 * (nx - c)); if (b - a < 8) continue;
+    let ss = 0; for (let i = a + 1; i <= b; i++) { const d = sig[i] - sig[i - 1]; ss += d * d; }
+    out[k] = (mx - mn) / (Math.sqrt(ss / (b - a)) || 1e-9);
+  }
+  return out;
+}
+function classifyBeats({ nb, rr, rrOk, lmed, corr, amp, noise, weak, shapeOk, premOk }) {
   const ect = new Uint8Array(nb), ectKind = new Array(nb).fill(null);
   for (let k = 1; k < nb; k++) {
     if (noise[k] || weak[k]) continue;
     const lm = lmed[k], next = rrOk[k] && k + 1 < nb && rrOk[k + 1];
-    const prem = next && rr[k] < 0.8 * lm && rr[k + 1] > 1.08 * lm && (rr[k + 1] - rr[k]) > 0.3 * lm;
+    const prem = (!premOk || premOk[k]) && next && rr[k] < 0.8 * lm && rr[k + 1] > 1.08 * lm && (rr[k + 1] - rr[k]) > 0.3 * lm;
     const slip = !prem && next && rr[k] > 1.1 * lm && Math.abs(rr[k] + rr[k + 1] - 2 * lm) < 0.1 * lm;
-    const morph = !slip && (prem ? (corr[k] < 0.8 || amp[k] < 0.5 || amp[k] > 2) : (corr[k] < 0.6 || amp[k] < 0.4 || amp[k] > 2.5));
+    const morph = !slip && (!shapeOk || shapeOk[k]) && (prem ? (corr[k] < 0.8 || amp[k] < 0.5 || amp[k] > 2) : (corr[k] < 0.6 || amp[k] < 0.4 || amp[k] > 2.5));
     if (prem || morph) { ect[k] = 1; ectKind[k] = morph ? (prem ? 'Premature, different shape' : 'Different shape') : 'Premature'; }
   }
   return { ect, ectKind };
@@ -827,6 +849,18 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   }
   const t = new Float64Array(nb); for (let k = 0; k < nb; k++) t[k] = rf[k] / FS;
   const noise = new Uint8Array(nb); for (let k = 0; k < nb; k++) noise[k] = noisyB[(r[k] / BL) | 0];
+  // signal quality is judged on the local median of 9 beats: an extra beat lowers the score of its neighbour (its
+  // T wave falls in the neighbour's noise window), so single beats would hide real extra beats
+  const snr = localMedian(beatSnr(sig, r, n), 4), SN = opts.snrNoise ?? SNR_NOISE, SS = opts.snrShape ?? SNR_SHAPE;
+  const blockNoise = noise.slice();
+  let lowSnr = 0; for (let k = 0; k < nb; k++) if (!noise[k] && snr[k] < SN) { noise[k] = 1; lowSnr++; }
+  const shapeOk = new Uint8Array(nb); for (let k = 0; k < nb; k++) shapeOk[k] = snr[k] >= SS ? 1 : 0;
+  const SP = opts.snrPrem ?? SNR_PREM, premOk = new Uint8Array(nb); for (let k = 0; k < nb; k++) premOk[k] = snr[k] >= SP ? 1 : 0;
+  // the edges of noisy stretches: beats within NOISE_EDGE s of a noisy beat are not judged for extra beats (a noisy
+  // stretch rarely starts or ends cleanly), and don't set the maximum or minimum heart rate
+  const NE = opts.noiseEdge ?? NOISE_EDGE, edge = new Uint8Array(nb);
+  if (NE > 0) { let last = -Infinity; for (let k = 0; k < nb; k++) { if (noise[k] && (blockNoise[k] || snr[k] < SN)) last = r[k] / FS; else if (r[k] / FS - last <= NE) edge[k] = 1; }
+    last = Infinity; for (let k = nb - 1; k >= 0; k--) { if (noise[k]) last = r[k] / FS; else if (last - r[k] / FS <= NE) edge[k] = 1; } }
   // a QRS shrunk to under 30 % of the recording's usual size (strap shifted or lost contact) is too small to judge its
   // shape or time it precisely enough to call a beat early: extra beats are not judged there (heart rate still is)
   const qrsPP = new Float64Array(nb), weak = new Uint8Array(nb);
@@ -869,7 +903,7 @@ async function analyze(raw, opts = {}, progress = () => {}) {
       amp[k] = pl - ql > 0 ? (pb - qb) / (pl - ql) : 1;     // QRS peak-to-peak relative to the local template
     }
   }
-  const { ect, ectKind } = classifyBeats({ nb, rr, rrOk, lmed, corr, amp, noise, weak });
+  const { ect, ectKind } = classifyBeats({ nb, rr, rrOk, lmed, corr, amp, noise, weak: weak.map((w, k) => w || edge[k]), shapeOk, premOk });
   // stretches where the strap lost contact: those beats are left out like noise (no extra beats, pauses or averages)
   const lost = lostSpans(t, rr, rrOk, ect, opts.rr);
   let lostSec = 0;
@@ -892,8 +926,8 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   // NN intervals
   const nn = new Uint8Array(nb);
   for (let k = 1; k < nb; k++) nn[k] = rrOk[k] && !ect[k] && !ect[k - 1] && rr[k] >= 300 && rr[k] <= 2500 && Math.abs(rr[k] - lmed[k]) < 0.3 * lmed[k] ? 1 : 0;
-  const nnT = [], nnV = [];
-  for (let k = 1; k < nb; k++) if (nn[k]) { nnT.push(t[k]); nnV.push(rr[k]); }
+  const nnT = [], nnV = [], nnEdge = [];
+  for (let k = 1; k < nb; k++) if (nn[k]) { nnT.push(t[k]); nnV.push(rr[k]); nnEdge.push(edge[k]); }
   const meanNN = mean(nnV), meanHR = 60000 / meanNN;
   // HRV series: ECG-derived, and the strap's own beat intervals when recorded
   const ecgSeries = { T: [], V: [], C: [] };
@@ -910,16 +944,21 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   // extremes from a 5-beat running median of normal beats: one stray interval (for example a premature beat the
   // detector missed, and its compensatory pause) cannot set the maximum or minimum
   let maxHR = { v: -1, t: 0, k: 0 }, minHR = { v: 1e9, t: 0, k: 0 };
-  { const ks = []; for (let k = 1; k < nb; k++) if (nn[k]) ks.push(k);
+  const steady = opts.steady ?? STEADY;
+  // beats at the edge of a noisy stretch don't count either (unless that would leave nothing to measure)
+  { let ks = []; for (let k = 1; k < nb; k++) if (nn[k] && !edge[k]) ks.push(k);
+    if (ks.length < 5) { ks = []; for (let k = 1; k < nb; k++) if (nn[k]) ks.push(k); }
     for (let i = 2; i + 2 < ks.length; i++) {
       if (t[ks[i + 2]] - t[ks[i - 2]] > 8) continue;                  // the five beats must be close together
       const w = [ks[i - 2], ks[i - 1], ks[i], ks[i + 1], ks[i + 2]].map(k => rr[k]).sort((a, b) => a - b), h = 60000 / w[2], k = ks[i];
+      if (steady && w[4] - w[0] > steady * w[2]) continue;           // the rate must be steady over them: false beats split intervals unevenly
       if (h > maxHR.v) maxHR = { v: h, t: t[k], k }; if (h < minHR.v) minHR = { v: h, t: t[k], k };
     }
     if (maxHR.v < 0) for (const k of ks) { const h = 60000 / rr[k]; if (h > maxHR.v) maxHR = { v: h, t: t[k], k }; if (h < minHR.v) minHR = { v: h, t: t[k], k }; }
   }
   let brady = 0, tachy = 0, rateBeats = 0;
-  for (let k = 1; k < nb; k++) if (rrOk[k] && !ect[k]) { rateBeats++; const h = 60000 / rr[k]; if (h < 50) brady++; if (h > 150) tachy++; }
+  // normal beats away from noisy stretches only: a false beat splits an interval and looks like a fast beat
+  for (let k = 1; k < nb; k++) if (nn[k] && !edge[k]) { rateBeats++; const h = 60000 / rr[k]; if (h < 50) brady++; if (h > 150) tachy++; }
   // sliding 1-minute means
   const cs = new Float64Array(nnV.length + 1); for (let i = 0; i < nnV.length; i++) cs[i + 1] = cs[i] + nnV[i];
   let hi1 = null, lo1 = null;
@@ -1036,8 +1075,10 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   for (let s0 = 0; s0 < dur; s0 += bin) {
     const i0 = lowerBound(nnT, s0), i1 = lowerBound(nnT, s0 + bin); if (i1 - i0 < 2) continue;
     let mn = Infinity, mx = -Infinity, sm = 0;
-    for (let i = i0; i < i1; i++) { const h = 60000 / nnV[i]; mn = Math.min(mn, h); mx = Math.max(mx, h); sm += nnV[i]; }
-    hrTrend.push({ t: s0 + bin / 2, min: mn, max: mx, hr: 60000 * (i1 - i0) / sm });
+    // the band (minimum to maximum) leaves out beats at the edge of noisy stretches, as the max and min HR do
+    for (let i = i0; i < i1; i++) { const h = 60000 / nnV[i]; if (!nnEdge[i]) { mn = Math.min(mn, h); mx = Math.max(mx, h); } sm += nnV[i]; }
+    const hr = 60000 * (i1 - i0) / sm; if (mn > mx) mn = mx = hr;
+    hrTrend.push({ t: s0 + bin / 2, min: Math.min(mn, hr), max: Math.max(mx, hr), hr });
   }
   // QTc trend bins
   const qb = dur <= 7200 ? 60 : 300, qtcTrend = [];
@@ -1051,7 +1092,7 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   const out = {
     fs: FS, n, dur, pol, gapSec: gapCount / FS, medRR,
     beats: nb, r, t, rr, rrOk, nn, ect, noise, events, pauses, gaps, lost, lostSec, longest,
-    ectopicBeats: ect.reduce((a, b) => a + b, 0),
+    ectopicBeats: ect.reduce((a, b) => a + b, 0), ectKind, snr, lowSnrPct: 100 * lowSnr / nb,
     noisePct: 100 * noiseBeats / nb, weakPct: 100 * weakBeats / nb, weakSec, noiseTimePct: 100 * noisyBlocks / noisyB.length,
     meanHR, meanNN, rmssd, sdnn, pnn50, pnn200, sd1, sd2,
     lnRmssd: Math.log(rmssd), fd: H.fd, hfPct: H.fd ? H.fd.hfPct : NaN, lfhf: H.fd ? H.fd.lfhf : NaN,

@@ -39,3 +39,25 @@ test('report escapes user-supplied text', async () => {
     { name: '<svg onload=alert(1)>', sex: 'M', dob: '1985-01-01' }, []);
   assert.ok(!/<img src=x/.test(html) && !/<svg onload/.test(html) && !/<b>x<\/b>/.test(html) && !/battery <script>/.test(html));
 });
+
+test('noisy recording: extra beats are not graded and the verdict leads with a signal warning', async () => {
+  const d = L.makeDemo(8, 7, 'rest'), A = await L.analyze(d.raw, { age: 45, rr: d.rr });
+  const R = L.refsFor(45, 'M', 'rest', 'lying');
+  const clean = L.gradeAll({ ...A, noisePct: 1 }, { ctx: 'rest', pos: 'lying', gap: 0 }, R);
+  assert.notEqual(clean.ect.g, 'na'); assert.ok(!/signal/i.test(L.overallVerdict(clean).head));
+  for (const [noise, word] of [[12, 'Partly noisy'], [25, 'Poor signal']]) {
+    const G = L.gradeAll({ ...A, noisePct: noise }, { ctx: 'rest', pos: 'lying', gap: 0 }, R), V = L.overallVerdict(G);
+    assert.equal(G.ect.g, 'na', 'extra beats not graded'); assert.ok(G.ect.unreliable);
+    assert.ok(V.head.startsWith(word), V.head); assert.notEqual(V.g, 'norm'); assert.notEqual(V.g, 'fav');
+  }
+});
+
+test('sleep: lying is assumed, no position asked, and no training zones on the charts', async () => {
+  const d = L.makeDemo(8, 7, 'rest'), A = await L.analyze(d.raw, { age: 45, rr: d.rr, ctx: 'sleep' });
+  const html = L.renderReport(A, { ctx: 'sleep', pos: '', start: Date.now(), gap: 0 }, { sex: 'M', dob: '1980-01-01' }, []);
+  assert.ok(!/Position not set/.test(html), 'no "Position not set"');
+  assert.ok(/Lying/.test(html), 'shown as lying');
+  assert.ok(!/ zone<\/text>/.test(html) && !/Time in heart-rate zones/.test(html), 'no zone bands or time in zones');
+  const T = L.renderReport(A, { ctx: 'training', start: Date.now(), gap: 0 }, { sex: 'M', dob: '1980-01-01' }, []);
+  assert.ok(/Time in heart-rate zones/.test(T), 'training keeps its zones');
+});

@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.8.6
+
+Fixes from four overnight Sleep reports (8-hour recordings).
+
+- **Noise is no longer counted as heartbeats.** On a weak, fuzzy signal (a strap drying out or shifting overnight), the
+  app found false beats between the real ones. They showed up as hundreds of extra beats, a maximum heart rate far
+  above the real one and "beats over 150 bpm" during sleep. Each beat's signal is now scored against the noise around
+  it: beats in poor stretches count as noise, early beats and shape changes are judged only where the signal is clear
+  enough, and beats within 10 s of a noisy stretch don't count. The maximum and minimum heart rate also need five steady
+  beats. On a noisy 29 Dec night: 704 events → 243, maximum heart rate 134 → 72 bpm. Clean nights, resting readings and
+  training sessions are unchanged.
+- **Noisy recordings say so first.** When more than 5 % of the signal is noisy or lost, the report and the summary open
+  with a poor-signal warning. The extra-beat count is shown but not graded, and is marked unreliable along with the
+  maximum heart rate. Such a report is never rated better than borderline.
+- **Report pages no longer cut off content.** Anything that doesn't fit on a page moves to a continuation page with the
+  same header and footer, on screen and in the PDF. Long tables carry on with their headings repeated, and charts and
+  strips are never split. The event log lists up to 200 events, where it used to list 36. Many separate losses of
+  strap contact are summed up (how many, total time, the longest) instead of listed one by one. The measurements table
+  fits the page width.
+- **Sleep assumes lying.** Sleep no longer asks for a body position, shows "Position not set" or blocks the personal
+  baseline. It is graded as lying, and sleep readings are compared with each other. Recordings saved by 1.8.5 without a
+  position are treated the same way.
+- Training zone bands and "Time in heart-rate zones" now appear only on training reports.
+- **Save the recording file first.** The Recording complete screen now puts **1. Save recording file** before
+  **2. View full report**, with a note on why: the recording file is the raw ECG and can always be analysed again, but
+  a PDF can't. Until a recording is saved, its report shows the same reminder. The user manual says so too.
+- **8-hour recordings open again.** A recording that ran to the 8-hour limit was saved a fraction of a second over it,
+  and opening the file said "This recording file is damaged". Such files now open, and new recordings stop exactly at
+  the limit.
+
 ## 1.8.5
 
 - **Interval timer:** with an interval plan (Tabata, 30/30, 10 × 1 min, 4 × 4 min or your own), warm up, then tap

@@ -1,4 +1,4 @@
-Lead One ECG 1.8.5: licences of the components built into the app.
+Lead One ECG 1.8.6: licences of the components built into the app.
 Lead One ECG itself: GNU General Public License v3 or later (the LICENSE file in the source code).
 
 ==============================================================================

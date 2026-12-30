@@ -59,7 +59,7 @@ function status(v, lo, hi) { if (v == null || !isFinite(v) || lo == null) return
 function chip(st, txt) { const c = st === 'in' ? 'in' : st === 'info' ? 'info' : 'out'; return `<span class="chip ${c}">${esc(txt || (st === 'in' ? 'Within range' : st === 'low' ? 'Below range' : st === 'high' ? 'Above range' : '—'))}</span>`; }
 
 /* ---------- charts ---------- */
-function hrChart(A, startMs, pauses = [], recEnd = null) {
+function hrChart(A, startMs, pauses = [], recEnd = null, zones = true) {
   const W = 186, H = 66, tr = A.hrTrend; if (!tr.length) return '';
   const lo = Math.min(...tr.map(p => p.min)), hi = Math.max(...tr.map(p => p.max));
   const y0 = Math.max(0, Math.floor((lo - 8) / 10) * 10), y1 = Math.ceil((hi + 8) / 10) * 10;
@@ -67,7 +67,8 @@ function hrChart(A, startMs, pauses = [], recEnd = null) {
   let s = '';
   // zone bands within domain
   const zc = ['', 'var(--p-teal-soft)', 'var(--p-ok-soft)', 'var(--p-warn-soft)', 'var(--p-accent-soft)'];
-  A.zones.forEach((z, i) => {
+  // training zone bands: training recordings only (asleep or at rest they mean nothing)
+  if (zones) A.zones.forEach((z, i) => {
     if (!i) return; const a = Math.max(y0, z.bpmLo), b = Math.min(y1, i === 4 ? y1 : z.bpmHi); if (b <= a) return;
     s += `<rect x="${F.padL}" width="${F.iw}" y="${F.Y(b).toFixed(2)}" height="${(F.Y(a) - F.Y(b)).toFixed(2)}" fill="${zc[i]}" opacity=".7"/>`;
     s += `<text x="${W - F.padR - 1}" y="${(F.Y(b) + 2.6).toFixed(2)}" text-anchor="end" font-size="2.1" fill="var(--p-muted)">${z.name} zone</text>`;
@@ -282,7 +283,7 @@ const CTX = {
   training: { label: 'Training (during exercise)', short: 'Training', sub: 'during exercise', active: true },
   evening: { label: 'Evening', short: 'Evening', rest: true },
   meditation: { label: 'Meditation / breathing practice', short: 'Meditation', sub: 'breathing practice' },
-  sleep: { label: 'Sleep (overnight)', short: 'Sleep', sub: 'overnight', rest: true },
+  sleep: { label: 'Sleep (overnight)', short: 'Sleep', sub: 'overnight', rest: true, fixedPos: 'lying' },   // asleep is lying: no position to choose
   rest: { label: 'General rest', short: 'General rest', rest: true },
   spot: { label: 'Spot check (something felt off)', short: 'Spot check', sub: 'something felt off', rest: true }
 };
@@ -324,7 +325,7 @@ function refsFor(age, sex, ctx, pos) {
   };
 }
 function computeBaseline(hist, cur) {
-  const tr = cur.ctx === 'training', noPos = tr || (CTX[cur.ctx] && CTX[cur.ctx].noPos);
+  const tr = cur.ctx === 'training', noPos = tr || (CTX[cur.ctx] && (CTX[cur.ctx].noPos || CTX[cur.ctx].fixedPos));
   if (!cur.ctx || (!cur.pos && !noPos)) return { state: 'nocontext' };
   // training is compared by training type and recovery type (body position matters little during exercise)
   const match = tr ? h => h.ctx === 'training' && (h.trainType || 'session') === (cur.trainType || 'session') && (h.recovery || 'active') === (cur.recovery || 'active')
@@ -639,14 +640,33 @@ function gradeAll(A, meta, R, X = null) {
       ? `The strap's signal was lost for ${lostTxt} (the Bluetooth connection dropped); noise affected only ${f(noisy, 1)} % of the rest. Lost and noisy stretches are left out of every measurement. Keeping the phone close to the strap, for example in a chest or front pocket, helps.`
       : `${f(noisy, 1)} % of the signal was noisy${lost > 0.5 ? ` and ${lostTxt} was lost` : ''}. Noisy stretches are left out of every measurement. Moisten the electrodes, tighten the strap and keep still where possible.`;
     const clk = sec => meta.start ? new Date(meta.start + sec * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : durShort(sec);
-    const lostQ = A.lost && A.lost.length ? ` The strap lost contact ${A.lost.map(sp => `at ${clk(sp.t0)}–${clk(sp.t1)}`).join(', ')} (${durShort(A.lostSec)} in all): beats went missing there, so that stretch is left out of extra beats, pauses and averages.` : '';
+    // a few spans are listed; many (a loose strap overnight) are summed up, with the longest
+    const lostQ = !(A.lost && A.lost.length) ? '' : A.lost.length <= 4
+      ? ` The strap lost contact ${A.lost.map(sp => `at ${clk(sp.t0)}–${clk(sp.t1)}`).join(', ')} (${durShort(A.lostSec)} in all): beats went missing there, so that stretch is left out of extra beats, pauses and averages.`
+      : (() => { const lg = A.lost.reduce((a, b) => (b.t1 - b.t0 > a.t1 - a.t0 ? b : a)); return ` The strap lost contact ${A.lost.length} times (${durShort(A.lostSec)} in all; longest at ${clk(lg.t0)}–${clk(lg.t1)}): beats went missing there, so those stretches are left out of extra beats, pauses and averages.`; })();
     const gapQ = A.gaps && A.gaps.length ? ` ${A.gaps.length === 1 ? 'One gap' : A.gaps.length + ' gaps'} of over 2 s with your heart rate above 100 bpm on both sides ${A.gaps.length === 1 ? 'was' : 'were'} a signal dropout, not a pause, and ${A.gaps.length === 1 ? 'is' : 'are'} not graded.` : '';
     const weakQ = A.weakSec >= 60 ? ` For ${durShort(A.weakSec)} the heartbeat spikes were much smaller than usual (the strap had probably shifted or lost some contact): heart rate was still measured, but extra beats were not judged there.` : '';
+    G.noisyRec = g === 'bord' || g === 'out';
     add('quality', { title: 'Signal quality', short: 'signal quality', value: f(100 - v) + ' % usable', g, what: 'How much of the recording was clean enough to analyse.', text: { norm: weakQ || lostQ || gapQ ? 'Good signal overall.' + lostQ + gapQ + weakQ : 'Good signal; the results are reliable.', bord: 'Part of the recording could not be used, so the results are a little less precise. ' + why + lostQ + gapQ, out: 'Much of the recording could not be used, so treat these results with caution and repeat the reading. ' + why + lostQ + gapQ }[g] }); }
+  // a noisy recording: noise can look like extra beats, so they are not graded (the count stays, marked unreliable)
+  if (G.noisyRec && G.ect) {
+    G.ect.g = 'na'; G.ect.unreliable = true;
+    G.ect.text = 'Not graded: part of the signal was noisy, and noise can look like extra beats, so this count is probably too high. Repeat the reading with moistened electrodes and a snug strap to check.';
+  }
   return G;
 }
 function overallVerdict(G) {
-  const list = Object.values(G).filter(x => x.g !== 'na' && x !== G.quality);
+  const base = verdictOf(G);
+  if (!G.noisyRec) return base;
+  base.text = base.text.replace(' No action is needed based on this reading.', '');
+  // borderline or poor signal: the warning comes first, and the verdict is never better than borderline
+  const out = G.quality.g === 'out';
+  return { g: GRADE[base.g].rank >= GRADE.bord.rank ? base.g : 'bord',
+    head: out ? 'Poor signal: treat these results with caution' : 'Partly noisy signal: some results are less reliable',
+    text: `${out ? 'Much' : 'Part'} of the recording was noisy or lost, so the extra-beat count and the highest heart rate can't be trusted and are not graded. ${base.text}` };
+}
+function verdictOf(G) {
+  const list = Object.values(G).filter(x => x && typeof x === 'object' && x.g !== 'na' && x !== G.quality);
   const urgent = list.filter(x => x.urgent && x.g === 'out'), reds = list.filter(x => x.g === 'out'), ambers = list.filter(x => x.g === 'bord'), favs = list.filter(x => x.g === 'fav');
   const join = a => { const n = a.map(x => x.short); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]; };
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1), are = a => a.length > 1 ? 'are' : 'is';
@@ -685,7 +705,7 @@ function summaryCard(A, meta, G, OV, B, X, O) {
     }
   }
   const nE = A.ectopicBeats || 0, nP = (A.pauses || []).length, rh = worst(['ect', 'pause']);
-  rows.push(row('Rhythm', nE || nP ? [nE ? nE + ' extra beat' + (nE > 1 ? 's' : '') : '', nP ? nP + ' pause' + (nP > 1 ? 's' : '') : ''].filter(Boolean).join(', ') : 'Regular', rh ? rh.g : 'na'));
+  rows.push(row('Rhythm', nE || nP ? [nE ? nE + ' extra beat' + (nE > 1 ? 's' : '') : '', nP ? nP + ' pause' + (nP > 1 ? 's' : '') : ''].filter(Boolean).join(', ') : 'Regular', rh ? rh.g : 'na', G.ect && G.ect.unreliable && nE ? 'unreliable: noisy signal' : ''));
   const sh = worst(['pr', 'qrs', 'qtc', 'j', 't']);
   rows.push(row('ECG shape', sh && GRADE[sh.g].rank >= 2 ? 'Check ' + sh.short : 'As expected', sh ? sh.g : 'na', G.qtc && G.qtc.rate ? 'QTc not assessed (rate)' : ''));
   if (G.quality) rows.push(row('Signal quality', G.quality.value, G.quality.g));
@@ -843,10 +863,11 @@ function rampInvalid(r, plain) {
     mixed: 'fewer than three completed steps had a clean, measurable heart rate (signal loss in some, missing data in others).',
     peak: 'no 20-second peak heart rate could be measured.' }[why];
 }
+const EV_LOG_MAX = 200;   // event-log rows; longer logs are thinned evenly
 function renderReport(A, meta0, st, hist = []) {
   _uid = 0;
   const okKey = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? k : '';
-  const meta = Object.assign({}, meta0, { ctx: okKey(CTX, meta0.ctx), pos: okKey(POS, meta0.pos), battery: isFinite(+meta0.battery) && meta0.battery !== null && meta0.battery !== '' ? Math.round(+meta0.battery) : null });
+  const meta = Object.assign({}, meta0, { ctx: okKey(CTX, meta0.ctx), pos: CTX[meta0.ctx] && CTX[meta0.ctx].fixedPos && Object.hasOwn(CTX, meta0.ctx) ? CTX[meta0.ctx].fixedPos : okKey(POS, meta0.pos), battery: isFinite(+meta0.battery) && meta0.battery !== null && meta0.battery !== '' ? Math.round(+meta0.battery) : null });
   st = Object.assign({}, st, { sex: st.sex === 'M' || st.sex === 'F' ? st.sex : '' });
   hist = hist.filter(h => h && typeof h === 'object');
   A = ctxView(A, meta.ctx);
@@ -912,7 +933,8 @@ function renderReport(A, meta0, st, hist = []) {
 
   // summary
   const durTxt = recSec < 600 ? Math.floor(recSec / 60) + ' min ' + String(Math.round(recSec % 60)).padStart(2, '0') + ' s' : durShort(recSec);
-  let summ = `${ctxL ? `${esc(ctxL)}${posL ? ', ' + esc(posL.toLowerCase()) : ''}` : 'Recording'}, <b>${durTxt}</b> of ECG${pausedSec > 1 ? ` (paused ${durShort(pausedSec)})` : ''}${lostSec > 1 ? `; signal unavailable for ${durShort(lostSec)}` : ''}. `;
+  let summ = G.noisyRec ? `<b>${G.quality.g === 'out' ? 'Poor signal' : 'Partly noisy signal'}</b> (${G.quality.value}): the extra-beat count and maximum heart rate are unreliable. ` : '';
+  summ += `${ctxL ? `${esc(ctxL)}${posL ? ', ' + esc(posL.toLowerCase()) : ''}` : 'Recording'}, <b>${durTxt}</b> of ECG${pausedSec > 1 ? ` (paused ${durShort(pausedSec)})` : ''}${lostSec > 1 ? `; signal unavailable for ${durShort(lostSec)}` : ''}. `;
   summ += `Mean heart rate <b>${fmt(A.meanHR)} bpm</b> (${fmt(A.minHR.v)}–${fmt(A.maxHR.v)} bpm) across ${fmt(A.beats)} beats. `;
   summ += O ? `Orthostatic test: lying <b>${fmt(O.lieHR)} bpm</b>, peak ${fmt(O.peakHR)} bpm on standing, then <b>${fmt(O.standHR)} bpm</b> standing (+${fmt(O.sustained)} bpm). ` : isTraining && X.ER ? `${esc(TRAIN_TYPES[X.tt])}. Peak <b>${fmt(X.ER.peak20)} bpm</b> (20-s mean; ${fmt(100 * X.ER.peak20 / X.WM.v)} % of working maximum ${fmt(X.WM.v)} bpm). ${X.ER.end != null && isFinite(X.ER.hrr60) ? `Recovery ${fmt(X.ER.hrr60)} bpm in the first minute (${X.rec}). ` : X.ER.cut ? `Recovery cut short (recording stopped ${fmt(X.ER.after)} s after ${X.ER.src === 'marked' ? 'Start recovery' : 'finishing'}). ` : 'Recovery not measured. '}` : `RMSSD <b>${fmt(A.rmssd, 1)} ms</b>, SDNN ${fmt(A.sdnn, 1)} ms${A.breath ? `, breathing ${fmt(A.breath.median, 1)}/min` : ''}. `;
   summ += nEv ? `<b>${nEv} ectopic ${nEv === 1 ? 'event' : 'events'}</b> (${fmt(evPct, 2)} % of beats). ` : 'No ectopic beats detected. ';
@@ -922,7 +944,7 @@ function renderReport(A, meta0, st, hist = []) {
   const head = `<header class="pg-head"><span class="b"><svg viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--p-accent)"/><path d="M5 17h6l2-5 3 11 3-15 2 9h6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>ECG Recording Report</span><span>${headR}${meta.sample ? ' · <span class="sample-tag">Sample data</span>' : ''}</span></header>`;
   const kpi = (l, v, u, ch, sub) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div>${ch}<div class="s">${sub}</div></div>`;
   const bChip = (v, key) => B.state === 'ready' && key === 'rmssd' && B.lo ? chip(v < B.lo ? 'low' : v > B.hi ? 'high' : 'in', v < B.lo ? 'Below your baseline' : v > B.hi ? 'Above your baseline' : 'Within your baseline') : '';
-  const rhythmTile = kpi('Ectopy &amp; pauses', fmt(nEv), nEv === 1 ? 'event' : 'events', gchip(GRADE[G.pause.g].rank >= GRADE[G.ect.g].rank ? G.pause.g : G.ect.g), (A.pauses.length ? A.pauses.length + ' pause' + (A.pauses.length > 1 ? 's' : '') + ' > 2 s · ' : '') + fmt(evPct, 2) + ' % of beats');
+  const rhythmTile = kpi('Ectopy &amp; pauses', fmt(nEv), nEv === 1 ? 'event' : 'events', G.ect.unreliable ? gchip('na') : gchip(GRADE[G.pause.g].rank >= GRADE[G.ect.g].rank ? G.pause.g : G.ect.g), (G.ect.unreliable ? 'unreliable: noisy signal · ' : '') + (A.pauses.length ? A.pauses.length + ' pause' + (A.pauses.length > 1 ? 's' : '') + ' > 2 s · ' : '') + fmt(evPct, 2) + ' % of beats');
   let tiles;
   if (isTraining) {
     const E = X.ER || {}, W = X.WM, hi80 = A.zones.slice(3).reduce((a, z) => a + z.sec, 0);
@@ -1108,10 +1130,10 @@ ${isFinite(r.slope5) ? kvT('Final 5 minutes', (r.slope5 >= 0 ? '+' : '−') + fm
       <div class="panel"><h3>Heart rate</h3>${kv('Maximum', fmt(A.maxHR.v) + ' bpm', 'at ' + clock(A.maxHR.t) + ' · 5-beat median')}${kv('Minimum', fmt(A.minHR.v) + ' bpm', 'at ' + clock(A.minHR.t) + ' · 5-beat median')}${A.hi1 ? kv('Highest 1-min mean', fmt(A.hi1.v) + ' bpm', clock(A.hi1.t0) + ' – ' + clock(A.hi1.t1)) : ''}${A.lo1 ? kv('Lowest 1-min mean', fmt(A.lo1.v) + ' bpm', clock(A.lo1.t0) + ' – ' + clock(A.lo1.t1)) : ''}</div>
       ${thirdPanel}
     </div>
-    <div class="fig"><div class="sec-h"><h2>Heart rate over time</h2><span>${A.hrBin}-second means · shaded band = minimum to maximum</span></div>${hrChart(A, startMs, meta.pauses || [], isTraining && X.ER ? X.ER.end : null)}
+    <div class="fig"><div class="sec-h"><h2>Heart rate over time</h2><span>${A.hrBin}-second means · shaded band = minimum to maximum</span></div>${hrChart(A, startMs, meta.pauses || [], isTraining && X.ER ? X.ER.end : null, isTraining)}
       <div class="legend"><span><i style="background:var(--p-accent)"></i>Mean heart rate</span><span><i style="background:var(--p-accent);opacity:.25"></i>Range within interval</span><span><i style="background:var(--p-warn)"></i>Ectopic event</span><span><i style="background:var(--p-accent)"></i>Pause over 2 s</span></div></div>
     <div class="fig"><div class="sec-h"><h2>Heart rate distribution</h2><span>Share of normal beats in 2-bpm bins · teal under 50 bpm</span></div>${hrHistogram(A)}</div>
-    <div class="fig"><div class="sec-h"><h2>Time in heart-rate zones</h2><span>Working maximum ${fmt(X.WM.v)} bpm · ${esc(X.WM.label)}</span></div>${zoneBar(A)}</div>`);
+    ${isTraining ? `<div class="fig"><div class="sec-h"><h2>Time in heart-rate zones</h2><span>Working maximum ${fmt(X.WM.v)} bpm · ${esc(X.WM.label)}</span></div>${zoneBar(A)}</div>` : ''}`);
 
   /* ---- page 4: HRV ---- */
   const fd = A.fd || {};
@@ -1197,7 +1219,7 @@ ${isFinite(r.slope5) ? kvT('Final 5 minutes', (r.slope5 >= 0 ? '+' : '−') + fm
     <div class="sec-h"><h2>Event log</h2><span>${nEv} ectopic events · ${A.pauses.length} pauses over 2 s${psRows ? ' · recording paused ' + (meta.pauses || []).length + '×' : ''}</span></div>
     ${plain('A list of every extra beat and long gap that was detected, with the time it happened, so you or your doctor can find it in the ECG strips. The methods section explains how each value was calculated.')}
     <div class="cols2">
-      <div>${nEv ? `<table class="ev"><thead><tr><th>#</th><th>Time</th><th>Type</th><th>Coupling RR</th></tr></thead><tbody>${thin(evRowArr, 36).join('')}</tbody></table>${nEv > 36 ? `<p class="cap">Showing 36 of ${nEv} events, evenly spaced.</p>` : ''}` : '<p class="cap">No ectopic beats detected.</p>'}</div>
+      <div>${nEv ? `<table class="ev"><thead><tr><th>#</th><th>Time</th><th>Type</th><th>Coupling RR</th></tr></thead><tbody>${thin(evRowArr, EV_LOG_MAX).join('')}</tbody></table>${nEv > EV_LOG_MAX ? `<p class="cap">Showing ${EV_LOG_MAX} of ${nEv} events, evenly spaced through the recording.</p>` : ''}` : '<p class="cap">No ectopic beats detected.</p>'}</div>
       <div style="display:flex;flex-direction:column;gap:3mm">${A.pauses.length ? `<table class="ev"><thead><tr><th>Pause begins</th><th>Duration</th></tr></thead><tbody>${pRows}</tbody></table>` : '<p class="cap">No pauses longer than 2 seconds.</p>'}
         ${psRows ? `<table class="ev"><thead><tr><th>Recording paused at</th><th>For</th></tr></thead><tbody>${psRows}</tbody></table>` : ''}</div>
     </div>
@@ -1206,16 +1228,68 @@ ${isFinite(r.slope5) ? kvT('Final 5 minutes', (r.slope5 >= 0 ? '+' : '−') + fm
       <p><b>Acquisition.</b> Single-lead chest ECG from a Polar H10 at 130 samples/s (µV), recorded together with the strap’s own beat-to-beat intervals (1/1024 s resolution). Paused periods and Bluetooth drop-outs are excluded from all calculations.</p>
       <p><b>Signal conditioning.</b> Zero-phase 0.5 Hz high-pass, 40 Hz low-pass and 50 Hz notch filters. Two-second segments with flat signal, clipping or muscle noise are classed as artifact.</p>
       <p><b>Beat detection.</b> Pan–Tompkins-type energy detector with adaptive thresholds and search-back; R-peak times refined to sub-sample precision by parabolic interpolation.</p>
-      <p><b>Ectopic beats.</b> Flagged when a beat is more than 20 % premature and followed by a compensatory interval, or, if it arrives on time, only when its QRS clearly differs from the surrounding beats (local template; correlation below 0.6 or abnormal amplitude). A late beat followed by an early one, together two ordinary intervals, is a timing slip, not an extra beat; beats with a QRS under 30 % of the usual size are not judged. Beats within 3 s form one event; only consecutive ectopic beats count as a run.</p>
+      <p><b>Ectopic beats.</b> Flagged when a beat is more than 20 % premature and followed by a compensatory interval, or, if it arrives on time, only when its QRS clearly differs from the surrounding beats (local template; correlation below 0.6 or abnormal amplitude). A late beat followed by an early one, together two ordinary intervals, is a timing slip, not an extra beat; beats with a QRS under 30 % of the usual size are not judged. Each beat's signal-to-noise ratio (QRS size against the noise between beats, median of 9 beats) decides how much it can be trusted: below 15 a beat counts as noise; premature beats need 25 and shape differences 60. Beats within 10 s of a noisy stretch are not judged. Beats within 3 s form one event; only consecutive ectopic beats count as a run. When more than 5 % of the recording is noisy or lost, extra beats are not graded.</p>
       <p><b>HRV.</b> Time-domain indices follow Task Force (1996) definitions. Spectral analysis: 4 Hz resampling, linear detrending, Hann window, 5-minute segments; LF 0.04–0.15 Hz, HF 0.15–0.40 Hz. Strap intervals deviating more than 20 % from the local median are removed.</p>
       <p><b>Breathing.</b> Measured from the strap’s accelerometer (chest wall movement, about 8–10 Hz after averaging; 8.3 Hz on the H10): spectral peak of the three axes in 60-s windows, 3–42 breaths/min; windows with body movement or no clear rhythm are rejected. If fewer than 40 % of windows are usable, breathing is estimated instead (except during training, where it is reported as not measured) from R-wave amplitude modulation and respiratory sinus arrhythmia (6–42/min at rest). Breathing-linked HRV is the share of 0.033–0.4 Hz HRV power within ±0.03 Hz of the breathing frequency.</p>
       <p><b>Waveform.</b> Beats averaged in 5-minute blocks and upsampled; QRS onset by slope threshold, QRS end by following each QRS wave until its slope levels off (either polarity; not measured if no clear end), T end by the tangent method. T-wave direction comes from the averaged beats (upright when above baseline by more than 5 % of the QRS size), not single beats. QTc is the median of per-beat values; it is graded only on steady stretches (at least 60 s at 50–100 bpm, after 150 s in that range; at rest the start of the recording counts as settled), using Bazett, and is otherwise shown without a grade or reference range.</p>
       <p><b>Grading.</b> HRV norms are approximate, based on Nunan et al. 2010 (RMSSD 42 ± 15 ms, SDNN 50 ± 16 ms) adjusted for age, sex and position after Voss et al. 2015: below the 5th percentile = outside normal range, 5th–15th = borderline, above the 75th = favourable. QTc limits follow Goldenberg et al. 2006 (men ≤ 430 ms normal, 431–450 borderline; women ≤ 450, 451–470); on the short side 320–329 ms is borderline and below 320 outside; applied to the Bazett value from steady stretches. Heart-rate recovery: 12 bpm or less at 1 minute is outside the normal range (Cole et al. 1999).</p>
-      <p><b>Training.</b> Working maximum heart rate is the highest 20-s rolling mean from any training recording plus 2 % (a ramp-test plateau is used as measured); Tanaka (208 − 0.7 × age) is used only without training data. Fox, Tanaka, Nes and Gulati (women) are shown for context; a maximum more than 12 % above Tanaka is flagged. Recovery is measured from the end of exercise (marked, or the start of the final sustained fall) at 1 and 2 min; limits: active ≤ 12 bpm, passive ≤ 18 bpm at 1 min. DFA α1 (detrended fluctuation analysis, box sizes 4–16 beats) is computed in 2-min windows every 10 s from the strap's beat intervals (artifacts removed; windows with over 5 % artifacts excluded); a line fitted to α1 against heart rate on its falling part gives HRVT1 at α1 = 0.75 and HRVT2 at 0.5 (Rogers et al. 2021). LTHR is the mean heart rate of the last 20 min of a 30-min time trial (gaps excluded; at least 80 % coverage); the effort is timed from when heart rate first reaches 90 % of that value. Threshold zones follow Friel. Session maximum and minimum heart rate are taken from a 5-beat running median of normal beats, so a single stray interval cannot set them.</p>
+      <p><b>Training.</b> Working maximum heart rate is the highest 20-s rolling mean from any training recording plus 2 % (a ramp-test plateau is used as measured); Tanaka (208 − 0.7 × age) is used only without training data. Fox, Tanaka, Nes and Gulati (women) are shown for context; a maximum more than 12 % above Tanaka is flagged. Recovery is measured from the end of exercise (marked, or the start of the final sustained fall) at 1 and 2 min; limits: active ≤ 12 bpm, passive ≤ 18 bpm at 1 min. DFA α1 (detrended fluctuation analysis, box sizes 4–16 beats) is computed in 2-min windows every 10 s from the strap's beat intervals (artifacts removed; windows with over 5 % artifacts excluded); a line fitted to α1 against heart rate on its falling part gives HRVT1 at α1 = 0.75 and HRVT2 at 0.5 (Rogers et al. 2021). LTHR is the mean heart rate of the last 20 min of a 30-min time trial (gaps excluded; at least 80 % coverage); the effort is timed from when heart rate first reaches 90 % of that value. Threshold zones follow Friel. Session maximum and minimum heart rate are taken from a 5-beat running median of normal beats, so a single stray interval cannot set them; the five beats must agree within 20 %, and beats within 10 s of a noisy stretch are left out.</p>
       <p><b>Personal baseline.</b> Readings with the same context and position from the previous 30 days (minimum 5). Usual range: mean ± 1 SD of ln RMSSD; heart rate mean ± 1 SD. Exercise recovery is the fall from the 10-s peak heart rate at 60 and 120 s.</p>
     </div>
     <div class="disclaimer"><b>For general wellness and education only. Not a medical device.</b> {{APP_NAME}} is independent open-source software, has not been evaluated or cleared by any medical regulator, and is not affiliated with or endorsed by Polar Electro or any device manufacturer. This report is produced by automated analysis of a consumer heart-rate strap and may contain errors. It must not be used to diagnose, treat, rule out or monitor any medical condition, or to make decisions about medicines or treatment. A normal result does not mean your heart is healthy. Seek medical attention for symptoms such as chest pain, fainting, palpitations or breathlessness, and share this report with a clinician if you would like it reviewed.</div>`);
 
   const total = pages.length;
-  return pages.map((inner, i) => `<div class="zoomer"><section class="page">${head}${inner}<footer class="pg-foot"><span>{{APP_NAME}} {{VERSION}} · for wellness and education only · not a medical device</span><span>Generated ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · page ${i + 1} of ${total}</span></footer></section></div>`).join('');
+  return pages.map((inner, i) => `<div class="zoomer"><section class="page">${head}${inner}<footer class="pg-foot"><span>{{APP_NAME}} {{VERSION}} · for wellness and education only · not a medical device</span><span>Generated ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })} · page <span class="pg-n">${i + 1}</span> of <span class="pg-t">${total}</span></span></footer></section></div>`).join('');
+}
+
+/* Report pages are A4 sheets of fixed height. After layout (fonts loaded, at zoom 1), any page whose content runs past
+   its footer moves the overflow onto continuation pages with the same header and footer: whole blocks first; a long
+   table is split between rows with its heading row repeated, and a group of cards between cards. Pictures, strips and
+   charts are never cut. A section heading is not left alone at the bottom of a page. Works on screen and in print
+   (the PDF is the browser's print of these pages). Returns the number of pages added. */
+const KEEP_WHOLE = 'svg,canvas,img,.strip,.pl-card,.kpi,.kpis,.fig,.gauge,.sec-h,.plain,.summary,.ttl,p,h1,h2,h3';
+function paginate(wrap) {
+  const over = pg => pg.scrollHeight > pg.clientHeight + 1;
+  const parts = pg => { const kids = [...pg.children]; return { head: kids.find(c => c.classList.contains('pg-head')), foot: kids.find(c => c.classList.contains('pg-foot')), blocks: kids.filter(c => !c.classList.contains('pg-head') && !c.classList.contains('pg-foot')) }; };
+  const shallow = el => { const c = el.cloneNode(false); c.removeAttribute('id'); return c; };
+  // move the tail of el into a copy of el until the page fits; returns the copy, or null if nothing could move
+  const split = (el, pg) => {
+    if (el.matches(KEEP_WHOLE)) return null;
+    if (el.tagName === 'TABLE') {
+      const body = el.tBodies[0]; if (!body || body.rows.length < 4) return null;
+      const tail = shallow(el); if (el.tHead) tail.appendChild(el.tHead.cloneNode(true)); const tb = tail.appendChild(shallow(body));
+      while (over(pg) && body.rows.length > 2) tb.insertBefore(body.rows[body.rows.length - 1], tb.firstChild);
+      if (over(pg)) { while (tb.rows.length) body.appendChild(tb.rows[0]); return null; }   // fewer than 2 rows would fit: move it whole
+      return tail;
+    }
+    const kids = [...el.children]; if (!kids.length) return null;
+    const tail = shallow(el);
+    while (over(pg) && el.children.length > 1) tail.insertBefore(el.lastElementChild, tail.firstChild);
+    if (over(pg)) { const sub = split(el.lastElementChild, pg); if (sub) tail.insertBefore(sub, tail.firstChild); }
+    if (over(pg) || !tail.children.length) { while (tail.firstChild) el.appendChild(tail.firstChild); return null; }
+    return tail;
+  };
+  let added = 0;
+  for (let i = 0, pgs = [...wrap.querySelectorAll('.page')]; i < pgs.length && added < 60; i++, pgs = [...wrap.querySelectorAll('.page')]) {
+    const pg = pgs[i]; if (!over(pg)) continue;
+    const { head, foot } = parts(pg), cont = shallow(pg);
+    if (head) cont.appendChild(head.cloneNode(true)); if (foot) cont.appendChild(foot.cloneNode(true));
+    const at = () => cont.children[head ? 1 : 0];   // moved blocks go in front of earlier ones, keeping their order
+    for (let guard = 0; over(pg) && guard < 400; guard++) {
+      const { blocks } = parts(pg); const last = blocks[blocks.length - 1]; if (!last) break;
+      const piece = split(last, pg);
+      if (piece) { cont.insertBefore(piece, at()); break; }
+      if (blocks.length < 2) break;   // one block that can't be cut: it stays (clipped) rather than loop
+      cont.insertBefore(last, at());
+    }
+    // a heading with nothing under it goes with its section
+    for (let b = parts(pg).blocks; b.length > 1 && b[b.length - 1].matches('.sec-h'); b = parts(pg).blocks) cont.insertBefore(b[b.length - 1], at());
+    if (cont.children.length > (head ? 1 : 0) + (foot ? 1 : 0)) {
+      const z = document.createElement('div'); z.className = 'zoomer'; z.appendChild(cont);
+      const host = pg.parentElement.classList.contains('zoomer') ? pg.parentElement : pg; host.after(z); added++;
+    }
+  }
+  const all = [...wrap.querySelectorAll('.page')];
+  all.forEach((pg, i) => { const n = pg.querySelector('.pg-n'), t = pg.querySelector('.pg-t'); if (n) n.textContent = i + 1; if (t) t.textContent = all.length; });
+  return added;
 }

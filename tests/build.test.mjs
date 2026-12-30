@@ -417,3 +417,10 @@ test('licences: every bundled font and Android component with its full licence, 
   try { ignored = execFileSync('git', ['check-ignore', '--no-index', ...lic], { cwd: new URL('..', import.meta.url), encoding: 'utf8' }); } catch (e) { if (e.status !== 1) throw e; ignored = e.stdout || ''; }
   assert.equal(ignored.trim(), '', 'licence files are not ignored by git');
 });
+
+test('report pages can flow: numbered footers and the paginator are in the built page', () => {
+  const html = distHtml();
+  assert.ok(/function paginate\(wrap\)/.test(html), 'paginator built in');
+  assert.ok(/class="pg-n"/.test(html) && /class="pg-t"/.test(html), 'page numbers can be renumbered');
+  assert.ok(/\.page>\*\{flex-shrink:0\}/.test(html), 'blocks are not squeezed, so overflow can be measured');
+});
