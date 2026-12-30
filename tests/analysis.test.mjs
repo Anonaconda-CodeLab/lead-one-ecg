@@ -63,9 +63,11 @@ test('weak, fuzzy signal: false beats between real ones are not counted as extra
     const at = b + Math.round((0.35 + 0.3 * (rnd() + 0.5)) * 0.9 * FS); for (let j = -2; j <= 2; j++) x[at + j] += R * 0.4 * (1 - Math.abs(j) / 3);
   }
   const A = await L.analyze(x, { age: 45 });
+  assert.equal(clean.falseBeats, 0, 'nothing is removed from a clean recording');
   assert.ok(A.ectopicBeats <= clean.ectopicBeats + 1, `extra beats ${A.ectopicBeats} vs ${clean.ectopicBeats} clean`);
+  assert.ok(Math.abs(A.beats - clean.beats) <= 3, `false beats removed: ${A.beats} beats vs ${clean.beats} clean (${A.falseBeats} removed)`);
   near(A.maxHR.v, clean.maxHR.v, 2, 'max HR'); near(A.minHR.v, clean.minHR.v, 2, 'min HR');
-  const old = await L.analyze(x, { age: 45, snrNoise: 0, snrShape: 0, snrPrem: 0, noiseEdge: 0, steady: 0 });
+  const old = await L.analyze(x, { age: 45, snrNoise: 0, snrShape: 0, snrPrem: 0, noiseEdge: 0, steady: 0, dropSplits: false });
   assert.ok(old.ectopicBeats > A.ectopicBeats + 3, 'the test signal does fool the checks when they are off');
 });
 

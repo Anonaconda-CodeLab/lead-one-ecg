@@ -746,7 +746,7 @@ function qtcSteady(A, restStart) {
    beats (RMS of the sample-to-sample change from 55 to 85 % of the way to the next beat: after the T wave, before the
    next P). A clean recording at rest gives 100-1000, during exercise 50-150; a weak, fuzzy signal a few tens. The last
    beat uses the interval before it. */
-const SNR_NOISE = 15, SNR_SHAPE = 60, SNR_PREM = 25, NOISE_EDGE = 10, STEADY = 0.2;
+const SNR_NOISE = 15, SNR_SHAPE = 60, SNR_PREM = 25, NOISE_EDGE = 10, STEADY = 0.2, SPLIT_GATE = 100;
 function localMedian(v, h) {
   const out = new Float64Array(v.length);
   for (let k = 0; k < v.length; k++) { const w = []; for (let i = Math.max(0, k - h); i <= Math.min(v.length - 1, k + h); i++) if (Number.isFinite(v[i])) w.push(v[i]);
@@ -763,6 +763,36 @@ function beatSnr(sig, r, n) {
     out[k] = (mx - mn) / (Math.sqrt(ss / (b - a)) || 1e-9);
   }
   return out;
+}
+/* False detections on a weak, noisy signal: a blip between two real beats splits one ordinary interval into two short
+   ones that add up to it, and its spike is smaller than the beats around it. Such a beat is removed, joining the two
+   intervals again, before anything else is measured. A real early beat is a full-size beat followed by a longer pause
+   (the two intervals add up to more than one ordinary interval), so it is kept. Only judged where the signal is not
+   clean (local signal-to-noise below the shape threshold); repeated, so two blips in one interval both go. */
+function dropSplitBeats(r0, sig, n, snrGate) {
+  let r = Array.from(r0), removed = 0;
+  const pp = c => { let mx = -Infinity, mn = Infinity; for (let i = Math.max(0, c - 6); i <= Math.min(n - 1, c + 8); i++) { if (sig[i] > mx) mx = sig[i]; if (sig[i] < mn) mn = sig[i]; } return mx - mn; };
+  for (let pass = 0; pass < 4; pass++) {
+    const nb = r.length; if (nb < 20) break;
+    const snr = localMedian(beatSnr(sig, r, n), 4), amp = r.map(pp), drop = new Uint8Array(nb);
+    for (let k = 1; k + 1 < nb; k++) {
+      if (!(snr[k] < snrGate) || drop[k - 1] || drop[k]) continue;
+      const a = r[k] - r[k - 1], b = r[k + 1] - r[k];
+      // the usual interval here: median of the longer half of nearby intervals (blips make the short half)
+      const iv = []; for (let j = Math.max(1, k - 15); j <= Math.min(nb - 1, k + 15); j++) iv.push(r[j] - r[j - 1]);
+      iv.sort((p, q) => p - q); const up = iv.slice(iv.length >> 1), L = up[up.length >> 1];
+      // two or three blips in one interval: three or four short parts that add up to one ordinary interval
+      let sum = a, m = 1; while (m < 4 && k + m < nb && sum < 0.85 * L) { const p = r[k + m] - r[k + m - 1]; if (p >= 0.8 * L) break; sum += p; m++; }
+      if (m >= 3 && a < 0.8 * L && Math.abs(sum - L) < 0.1 * L) { for (let q = k; q < k + m - 1; q++) drop[q] = 1; continue; }
+      if (!(a < 0.8 * L && b < 0.8 * L && Math.abs(a + b - L) < 0.15 * L)) continue;
+      const nbAmp = []; for (let j = Math.max(0, k - 5); j <= Math.min(nb - 1, k + 5); j++) if (j !== k) nbAmp.push(amp[j]);
+      // a smaller spike, or (in weak signal, where blips can be as big as beats) a close fit to one ordinary interval
+      nbAmp.sort((p, q) => p - q); if (amp[k] < 0.7 * nbAmp[nbAmp.length >> 1] || Math.abs(a + b - L) < 0.1 * L) drop[k] = 1;
+    }
+    const kept = r.filter((_, k) => !drop[k]); if (kept.length === r.length) break;
+    removed += r.length - kept.length; r = kept;
+  }
+  return { r: Int32Array.from(r), removed };
 }
 function classifyBeats({ nb, rr, rrOk, lmed, corr, amp, noise, weak, shapeOk, premOk }) {
   const ect = new Uint8Array(nb), ectKind = new Array(nb).fill(null);
@@ -833,7 +863,8 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   progress(0.22, 'Checking signal quality'); await tick();
   const noisyB = noiseBlocks(x, sig, gap);
   progress(0.32, 'Finding heartbeats'); await tick();
-  const { r, pol } = detectBeats(x, sig, gap, noisyB);
+  const det = detectBeats(x, sig, gap, noisyB), pol = det.pol;
+  const { r, removed: falseBeats } = opts.dropSplits === false ? { r: det.r, removed: 0 } : dropSplitBeats(det.r, sig, n, opts.splitGate ?? SPLIT_GATE);
   const nb = r.length;
   if (nb < 20) throw new Error('Too few heartbeats were found. Check that the strap was worn and moistened.');
   progress(0.48, 'Classifying beats'); await tick();
@@ -1092,7 +1123,7 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   const out = {
     fs: FS, n, dur, pol, gapSec: gapCount / FS, medRR,
     beats: nb, r, t, rr, rrOk, nn, ect, noise, events, pauses, gaps, lost, lostSec, longest,
-    ectopicBeats: ect.reduce((a, b) => a + b, 0), ectKind, snr, lowSnrPct: 100 * lowSnr / nb,
+    ectopicBeats: ect.reduce((a, b) => a + b, 0), ectKind, snr, falseBeats, lowSnrPct: 100 * lowSnr / nb,
     noisePct: 100 * noiseBeats / nb, weakPct: 100 * weakBeats / nb, weakSec, noiseTimePct: 100 * noisyBlocks / noisyB.length,
     meanHR, meanNN, rmssd, sdnn, pnn50, pnn200, sd1, sd2,
     lnRmssd: Math.log(rmssd), fd: H.fd, hfPct: H.fd ? H.fd.hfPct : NaN, lfhf: H.fd ? H.fd.lfhf : NaN,
