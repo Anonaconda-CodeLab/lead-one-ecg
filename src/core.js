@@ -746,7 +746,7 @@ function qtcSteady(A, restStart) {
    beats (RMS of the sample-to-sample change from 55 to 85 % of the way to the next beat: after the T wave, before the
    next P). A clean recording at rest gives 100-1000, during exercise 50-150; a weak, fuzzy signal a few tens. The last
    beat uses the interval before it. */
-const SNR_NOISE = 15, SNR_SHAPE = 60, SNR_PREM = 25, NOISE_EDGE = 10, STEADY = 0.2, SPLIT_GATE = 100;
+const SNR_NOISE = 15, SNR_SHAPE = 60, SNR_PREM = 25, NOISE_EDGE = 10, STEADY = 0.2, SPLIT_GATE = 100, SPLIT_TIMING_GATE = 40;
 function localMedian(v, h) {
   const out = new Float64Array(v.length);
   for (let k = 0; k < v.length; k++) { const w = []; for (let i = Math.max(0, k - h); i <= Math.min(v.length - 1, k + h); i++) if (Number.isFinite(v[i])) w.push(v[i]);
@@ -769,7 +769,7 @@ function beatSnr(sig, r, n) {
    intervals again, before anything else is measured. A real early beat is a full-size beat followed by a longer pause
    (the two intervals add up to more than one ordinary interval), so it is kept. Only judged where the signal is not
    clean (local signal-to-noise below the shape threshold); repeated, so two blips in one interval both go. */
-function dropSplitBeats(r0, sig, n, snrGate) {
+function dropSplitBeats(r0, sig, n, snrGate, timingGate = SPLIT_TIMING_GATE) {
   let r = Array.from(r0), removed = 0;
   const pp = c => { let mx = -Infinity, mn = Infinity; for (let i = Math.max(0, c - 6); i <= Math.min(n - 1, c + 8); i++) { if (sig[i] > mx) mx = sig[i]; if (sig[i] < mn) mn = sig[i]; } return mx - mn; };
   for (let pass = 0; pass < 4; pass++) {
@@ -783,13 +783,16 @@ function dropSplitBeats(r0, sig, n, snrGate) {
       iv.sort((p, q) => p - q); const up = iv.slice(iv.length >> 1), L = up[up.length >> 1];
       // two or three blips in one interval: three or four short parts that add up to one ordinary interval
       let sum = a, m = 1; while (m < 4 && k + m < nb && sum < 0.85 * L) { const p = r[k + m] - r[k + m - 1]; if (p >= 0.8 * L) break; sum += p; m++; }
+      // timing alone (no smaller spike) is only evidence where the signal is really weak: on a fair signal, full-size
+      // beats in an uneven pattern (bigeminy, say) are real
+      const weak = snr[k] < timingGate;
       const parts = []; for (let q = k; q < k + m; q++) parts.push(r[q] - r[q - 1]);
       const uneven = Math.max(...parts) - Math.min(...parts) > 0.1 * L;   // blips land anywhere; a real faster run is even
-      if (m >= 3 && uneven && a < 0.8 * L && Math.abs(sum - L) < 0.1 * L) { for (let q = k; q < k + m - 1; q++) drop[q] = 1; continue; }
+      if (m >= 3 && uneven && weak && a < 0.8 * L && Math.abs(sum - L) < 0.1 * L) { for (let q = k; q < k + m - 1; q++) drop[q] = 1; continue; }
       if (!(a < 0.8 * L && b < 0.8 * L && Math.abs(a + b - L) < 0.15 * L)) continue;
       const nbAmp = []; for (let j = Math.max(0, k - 5); j <= Math.min(nb - 1, k + 5); j++) if (j !== k) nbAmp.push(amp[j]);
       // a smaller spike, or (in weak signal, where blips can be as big as beats) a close fit to one ordinary interval
-      nbAmp.sort((p, q) => p - q); if (amp[k] < 0.7 * nbAmp[nbAmp.length >> 1] || (Math.abs(a - b) > 0.1 * L && Math.abs(a + b - L) < 0.1 * L)) drop[k] = 1;
+      nbAmp.sort((p, q) => p - q); if (amp[k] < 0.7 * nbAmp[nbAmp.length >> 1] || (weak && Math.abs(a - b) > 0.1 * L && Math.abs(a + b - L) < 0.1 * L)) drop[k] = 1;
     }
     const kept = r.filter((_, k) => !drop[k]); if (kept.length === r.length) break;
     removed += r.length - kept.length; r = kept;
@@ -866,7 +869,7 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   const noisyB = noiseBlocks(x, sig, gap);
   progress(0.32, 'Finding heartbeats'); await tick();
   const det = detectBeats(x, sig, gap, noisyB), pol = det.pol;
-  const { r, removed: falseBeats } = opts.dropSplits === false ? { r: det.r, removed: 0 } : dropSplitBeats(det.r, sig, n, opts.splitGate ?? SPLIT_GATE);
+  const { r, removed: falseBeats } = opts.dropSplits === false ? { r: det.r, removed: 0 } : dropSplitBeats(det.r, sig, n, opts.splitGate ?? SPLIT_GATE, opts.splitTimingGate ?? SPLIT_TIMING_GATE);
   const nb = r.length;
   if (nb < 20) throw new Error('Too few heartbeats were found. Check that the strap was worn and moistened.');
   progress(0.48, 'Classifying beats'); await tick();
@@ -1126,17 +1129,16 @@ async function analyze(raw, opts = {}, progress = () => {}) {
 
   const noiseBeats = noise.reduce((a, b) => a + b, 0);
   let noisyBlocks = 0; for (const v of noisyB) noisyBlocks += v;
-  // unusable time: noisy 2-s blocks and lost-contact spans, counted once where they overlap, over the time actually
-  // recorded (blocks with a Bluetooth gap are left out: that loss is reported separately)
-  let unusableBlocks = 0, recBlocks = 0;
-  { const lostB = new Uint8Array(noisyB.length); for (const sp of lost) for (let b = Math.floor(sp.t0 * FS / BL); b <= Math.min(noisyB.length - 1, Math.floor(sp.t1 * FS / BL)); b++) lostB[b] = 1;
-    for (let b = 0; b < noisyB.length; b++) { let g = false; for (let i = b * BL, e = Math.min(n, i + BL); i < e; i++) if (gap[i]) { g = true; break; }
-      if (g) continue; recBlocks++; if (noisyB[b] || lostB[b]) unusableBlocks++; } }
+  // unusable time, by samples, each counted once: Bluetooth gaps, noisy 2-s blocks and lost-contact spans, over the
+  // whole recording (so a short last block counts only for its length, and the parts never add up to over 100 %)
+  let unusableSamples = 0, gapSamplesN = 0;
+  { const lostS = new Uint8Array(n); for (const sp of lost) lostS.fill(1, Math.max(0, Math.floor(sp.t0 * FS)), Math.min(n, Math.ceil(sp.t1 * FS) + 1));
+    for (let i = 0; i < n; i++) { if (gap[i]) { gapSamplesN++; unusableSamples++; } else if (noisyB[(i / BL) | 0] || lostS[i]) unusableSamples++; } }
   const out = {
     fs: FS, n, dur, pol, gapSec: gapCount / FS, medRR,
     beats: nb, r, t, rr, rrOk, nn, ect, noise, events, pauses, gaps, lost, lostSec, longest,
     ectopicBeats: ect.reduce((a, b) => a + b, 0), ectKind, snr, falseBeats, lowSnrPct: 100 * lowSnr / nb,
-    noisePct: 100 * noiseBeats / nb, weakPct: 100 * weakBeats / nb, weakSec, noiseTimePct: 100 * noisyBlocks / noisyB.length, unusablePct: recBlocks ? 100 * unusableBlocks / recBlocks : 0,
+    noisePct: 100 * noiseBeats / nb, weakPct: 100 * weakBeats / nb, weakSec, noiseTimePct: 100 * noisyBlocks / noisyB.length, unusablePct: n ? 100 * unusableSamples / n : 0, gapPct: n ? 100 * gapSamplesN / n : 0,
     meanHR, meanNN, rmssd, sdnn, pnn50, pnn200, sd1, sd2,
     lnRmssd: Math.log(rmssd), fd: H.fd, hfPct: H.fd ? H.fd.hfPct : NaN, lfhf: H.fd ? H.fd.lfhf : NaN,
     h10: useH10 ? h10Series : null,

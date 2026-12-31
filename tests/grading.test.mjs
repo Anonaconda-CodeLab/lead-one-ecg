@@ -77,3 +77,12 @@ test('noisy recording: unusable time counts even with no beats in it; no range b
   const tile = L.renderReport(P, { ctx: 'rest', pos: 'lying', start: Date.now(), gap: 0 }, { sex: 'M', dob: '1980-01-01' }, []).split('Ectopy &amp; pauses')[1].slice(0, 400);
   assert.ok(/Outside/.test(tile), 'pause grade kept on the tile');
 });
+
+test('summary: when extra beats are not assessed, the rhythm row never says normal, even with none found', async () => {
+  const d = L.makeDemo(10, 7, 'rest'), x = Int32Array.from(d.raw); x.fill(0, 70 * 130, 160 * 130);
+  const A = await L.analyze(x, { age: 45, rr: d.rr });
+  L.renderReport({ ...A, events: [], ectopicBeats: 0, pauses: [] }, { ctx: 'rest', pos: 'lying', start: Date.now(), gap: 0 }, { sex: 'M', dob: '1980-01-01' }, []);
+  const row = L.lastSummary().split('<div class="sum-row">').find(r => r.startsWith('<span>Rhythm'));
+  assert.ok(row, 'rhythm row'); assert.ok(!/Regular/.test(row) && !/Within normal/.test(row), row);
+  assert.ok(/unreliable: noisy signal/.test(row), 'says why');
+});

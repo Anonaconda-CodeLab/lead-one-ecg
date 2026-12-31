@@ -111,3 +111,23 @@ test('false-beat removal keeps a regular run of full-size beats at twice the rat
   assert.equal(A.falseBeats, 0, 'nothing removed');
   assert.ok(A.maxHR.v > 110, `the 120 bpm stretch is kept (${A.maxHR.v.toFixed(0)})`);
 });
+
+test('full-size beats in an alternating rhythm on a fair signal are never removed for their timing alone', async () => {
+  // 400/600 ms pairs (bigeminy-like) between one-second beats: every beat full size
+  const iv = [...repeat([1000], 60), ...repeat([400, 600], 24), ...repeat([1000], 70)];
+  const A = await L.analyze(ecgFromIntervals(iv), { age: 45 });
+  assert.equal(A.falseBeats, 0, 'nothing removed');
+  assert.ok(A.maxHR.v > 90, `the faster stretch is kept (${A.maxHR.v.toFixed(0)})`);
+});
+
+test('unusable time: a one-sample last block counts for one sample; gaps and noise share one denominator', async () => {
+  const d = L.makeDemo(10, 7, 'rest');
+  const A = await L.analyze(d.raw, { age: 45 }), B = await L.analyze(Int32Array.from([...d.raw, d.raw[d.raw.length - 1]]), { age: 45 });
+  assert.ok(B.unusablePct - A.unusablePct < 0.5, `one extra sample adds almost nothing (${A.unusablePct.toFixed(2)} → ${B.unusablePct.toFixed(2)})`);
+  // a 60-s Bluetooth gap and 54 s of flat signal: each stretch counted once (noisy blocks, plus beats found missing just
+  // after the gap), never the parts added up
+  const x = Int32Array.from(d.raw); x.fill(L.GAP, 60 * 130, 120 * 130); x.fill(0, 180 * 130, 234 * 130);
+  const C = await L.analyze(x, { age: 45 });
+  assert.ok(C.unusablePct >= C.noiseTimePct && C.unusablePct < 23, `combined ${C.unusablePct.toFixed(2)} %, noisy blocks ${C.noiseTimePct.toFixed(2)} %`);
+  assert.ok(C.gapPct > 9.5 && C.gapPct < 10.5, `gap ${C.gapPct.toFixed(2)} %`);
+});
