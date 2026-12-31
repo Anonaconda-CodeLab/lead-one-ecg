@@ -53,23 +53,25 @@ const IOS_BLE = IOS && 'bluetooth' in navigator;   // a Web Bluetooth browser su
 async function shareFile(name, text) {
   const file = new File([text], name, { type: 'application/json' });
   if (!(navigator.canShare && navigator.canShare({ files: [file] }))) return false;
-  try { await navigator.share({ files: [file], title: name }); toast('Saved.'); }
-  catch (e) { if (e && e.name !== 'AbortError') toast('Could not share the file: ' + (e.message || e), 6000); }
-  return true;
+  // true: shared; null: cancelled or failed (the share sheet was shown, so no fallback download); false: can't share
+  try { await navigator.share({ files: [file], title: name }); toast('Saved.'); return true; }
+  catch (e) { if (e && e.name !== 'AbortError') toast('Could not share the file: ' + (e.message || e), 6000); return null; }
 }
+// resolves true once the file was saved (or handed to the browser's download), false if cancelled or impossible
 function downloadFile(name, text) {
   if (NATIVE) {   // Android app: Android's own "save as" screen
-    LeadOneNative.saveFile(name, text).then(r => { if (r && r.saved) toast('Saved.'); }).catch(e => toast('Could not save the file: ' + (e.message || e), 6000));
-    return;
+    return LeadOneNative.saveFile(name, text).then(r => { const ok = !!(r && r.saved); if (ok) toast('Saved.'); return ok; })
+      .catch(e => { toast('Could not save the file: ' + (e.message || e), 6000); return false; });
   }
-  if (FRAMED) { toast('Saving files works when the app is opened from its own web address in Chrome.', 6000); return; }
+  if (FRAMED) { toast('Saving files works when the app is opened from its own web address in Chrome.', 6000); return Promise.resolve(false); }
   if (IOS) {   // the share sheet only opens from a fresh tap, so offer a button
-    const bar = $('#shareBar'); $('#shareName').textContent = name; bar.hidden = false;
-    $('#btnShareNow').onclick = () => { bar.hidden = true; shareFile(name, text).then(done => { if (!done) plainDownload(name, text); }); };
-    $('#btnShareX').onclick = () => { bar.hidden = true; };
-    return;
+    return new Promise(res => {
+      const bar = $('#shareBar'); $('#shareName').textContent = name; bar.hidden = false;
+      $('#btnShareNow').onclick = () => { bar.hidden = true; shareFile(name, text).then(done => { if (done === false) { plainDownload(name, text); res(true); } else res(done === true); }, () => res(false)); };
+      $('#btnShareX').onclick = () => { bar.hidden = true; res(false); };
+    });
   }
-  plainDownload(name, text);
+  plainDownload(name, text); return Promise.resolve(true);
 }
 function plainDownload(name, text) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
@@ -1032,12 +1034,11 @@ function saveRecordingFile() {
   const bytes = new Uint8Array(S.raw.buffer, S.raw.byteOffset, S.raw.byteLength); let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   const m = S.meta || {}, d = new Date(m.start || Date.now());
-  downloadFile(fileStamp(d, m.ctx) + '.json',
+  return downloadFile(fileStamp(d, m.ctx) + '.json',
     JSON.stringify({ format: 'lead-one-ecg', version: 3, fs: FS, id: m.id, start: m.start, ctx: m.ctx, pos: m.pos, notes: m.notes || '', device: m.device, fw: m.fw, battery: m.battery,
       gap: m.gap, paused: m.paused, pauses: m.pauses, rr: m.rr, gapMarker: GAP, samples: btoa(bin),
       trainType: m.trainType || '', recovery: m.recovery || '', recMark: m.recMark, stopWhy: m.stopWhy || '', plan: m.plan || null, planT0: m.planT0, standMark: m.standMark,
-      accFs: m._acc ? m._acc.fs : 0, accT0: m._acc ? m._acc.t0 : 0, acc: m._acc ? b64(new Uint8Array(m._acc.data.buffer, m._acc.data.byteOffset, m._acc.data.byteLength)) : '' }));
-  m._fileSaved = true; updSaveNote();
+      accFs: m._acc ? m._acc.fs : 0, accT0: m._acc ? m._acc.t0 : 0, acc: m._acc ? b64(new Uint8Array(m._acc.data.buffer, m._acc.data.byteOffset, m._acc.data.byteLength)) : '' })).then(ok => { if (ok) { m._fileSaved = true; updSaveNote(); } return ok; });
 }
 async function openFile(file) {
   if (file.size > MAX_FILE) { toast('This file is too large to be an H10 recording.'); return; }

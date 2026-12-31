@@ -250,7 +250,7 @@ table.ev th{font-size:6.6pt;letter-spacing:.09em;text-transform:uppercase;color:
 table.ev td{padding:.9mm 1.5mm;border-bottom:.2mm solid var(--p-line)}
 table.ev td.m{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 
-@media print{
+@media print{#repSaveNote,#doneSaveNote{display:none!important}
   @page{size:A4;margin:0}
   html,body{background:#fff!important}
   :root{padding:0!important}
@@ -1983,11 +1983,13 @@ function dropSplitBeats(r0, sig, n, snrGate) {
       iv.sort((p, q) => p - q); const up = iv.slice(iv.length >> 1), L = up[up.length >> 1];
       // two or three blips in one interval: three or four short parts that add up to one ordinary interval
       let sum = a, m = 1; while (m < 4 && k + m < nb && sum < 0.85 * L) { const p = r[k + m] - r[k + m - 1]; if (p >= 0.8 * L) break; sum += p; m++; }
-      if (m >= 3 && a < 0.8 * L && Math.abs(sum - L) < 0.1 * L) { for (let q = k; q < k + m - 1; q++) drop[q] = 1; continue; }
+      const parts = []; for (let q = k; q < k + m; q++) parts.push(r[q] - r[q - 1]);
+      const uneven = Math.max(...parts) - Math.min(...parts) > 0.1 * L;   // blips land anywhere; a real faster run is even
+      if (m >= 3 && uneven && a < 0.8 * L && Math.abs(sum - L) < 0.1 * L) { for (let q = k; q < k + m - 1; q++) drop[q] = 1; continue; }
       if (!(a < 0.8 * L && b < 0.8 * L && Math.abs(a + b - L) < 0.15 * L)) continue;
       const nbAmp = []; for (let j = Math.max(0, k - 5); j <= Math.min(nb - 1, k + 5); j++) if (j !== k) nbAmp.push(amp[j]);
       // a smaller spike, or (in weak signal, where blips can be as big as beats) a close fit to one ordinary interval
-      nbAmp.sort((p, q) => p - q); if (amp[k] < 0.7 * nbAmp[nbAmp.length >> 1] || Math.abs(a + b - L) < 0.1 * L) drop[k] = 1;
+      nbAmp.sort((p, q) => p - q); if (amp[k] < 0.7 * nbAmp[nbAmp.length >> 1] || (Math.abs(a - b) > 0.1 * L && Math.abs(a + b - L) < 0.1 * L)) drop[k] = 1;
     }
     const kept = r.filter((_, k) => !drop[k]); if (kept.length === r.length) break;
     removed += r.length - kept.length; r = kept;
@@ -2179,11 +2181,15 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   // beats at the edge of a noisy stretch don't count either (unless that would leave nothing to measure)
   { let ks = []; for (let k = 1; k < nb; k++) if (nn[k] && !edge[k]) ks.push(k);
     if (ks.length < 5) { ks = []; for (let k = 1; k < nb; k++) if (nn[k]) ks.push(k); }
-    for (let i = 2; i + 2 < ks.length; i++) {
-      if (t[ks[i + 2]] - t[ks[i - 2]] > 8) continue;                  // the five beats must be close together
-      const w = [ks[i - 2], ks[i - 1], ks[i], ks[i + 1], ks[i + 2]].map(k => rr[k]).sort((a, b) => a - b), h = 60000 / w[2], k = ks[i];
-      if (steady && w[4] - w[0] > steady * w[2]) continue;           // the rate must be steady over them: false beats split intervals unevenly
-      if (h > maxHR.v) maxHR = { v: h, t: t[k], k }; if (h < minHR.v) minHR = { v: h, t: t[k], k };
+    // steady windows first; if none is steady (a very irregular rhythm), still five-beat medians, never single intervals
+    for (const st of steady ? [steady, 0] : [0]) {
+      for (let i = 2; i + 2 < ks.length; i++) {
+        if (t[ks[i + 2]] - t[ks[i - 2]] > 8) continue;                  // the five beats must be close together
+        const w = [ks[i - 2], ks[i - 1], ks[i], ks[i + 1], ks[i + 2]].map(k => rr[k]).sort((a, b) => a - b), h = 60000 / w[2], k = ks[i];
+        if (st && w[4] - w[0] > st * w[2]) continue;                  // the rate must be steady over them: false beats split intervals unevenly
+        if (h > maxHR.v) maxHR = { v: h, t: t[k], k }; if (h < minHR.v) minHR = { v: h, t: t[k], k };
+      }
+      if (maxHR.v >= 0) break;
     }
     if (maxHR.v < 0) for (const k of ks) { const h = 60000 / rr[k]; if (h > maxHR.v) maxHR = { v: h, t: t[k], k }; if (h < minHR.v) minHR = { v: h, t: t[k], k }; }
   }
@@ -2320,11 +2326,17 @@ async function analyze(raw, opts = {}, progress = () => {}) {
 
   const noiseBeats = noise.reduce((a, b) => a + b, 0);
   let noisyBlocks = 0; for (const v of noisyB) noisyBlocks += v;
+  // unusable time: noisy 2-s blocks and lost-contact spans, counted once where they overlap, over the time actually
+  // recorded (blocks with a Bluetooth gap are left out: that loss is reported separately)
+  let unusableBlocks = 0, recBlocks = 0;
+  { const lostB = new Uint8Array(noisyB.length); for (const sp of lost) for (let b = Math.floor(sp.t0 * FS / BL); b <= Math.min(noisyB.length - 1, Math.floor(sp.t1 * FS / BL)); b++) lostB[b] = 1;
+    for (let b = 0; b < noisyB.length; b++) { let g = false; for (let i = b * BL, e = Math.min(n, i + BL); i < e; i++) if (gap[i]) { g = true; break; }
+      if (g) continue; recBlocks++; if (noisyB[b] || lostB[b]) unusableBlocks++; } }
   const out = {
     fs: FS, n, dur, pol, gapSec: gapCount / FS, medRR,
     beats: nb, r, t, rr, rrOk, nn, ect, noise, events, pauses, gaps, lost, lostSec, longest,
     ectopicBeats: ect.reduce((a, b) => a + b, 0), ectKind, snr, falseBeats, lowSnrPct: 100 * lowSnr / nb,
-    noisePct: 100 * noiseBeats / nb, weakPct: 100 * weakBeats / nb, weakSec, noiseTimePct: 100 * noisyBlocks / noisyB.length,
+    noisePct: 100 * noiseBeats / nb, weakPct: 100 * weakBeats / nb, weakSec, noiseTimePct: 100 * noisyBlocks / noisyB.length, unusablePct: recBlocks ? 100 * unusableBlocks / recBlocks : 0,
     meanHR, meanNN, rmssd, sdnn, pnn50, pnn200, sd1, sd2,
     lnRmssd: Math.log(rmssd), fd: H.fd, hfPct: H.fd ? H.fd.hfPct : NaN, lfhf: H.fd ? H.fd.lfhf : NaN,
     h10: useH10 ? h10Series : null,
@@ -3107,7 +3119,7 @@ function gradeAll(A, meta, R, X = null) {
     add('j', { title: 'ST level (J-point)', short: 'ST level', value: f(v) + ' µV', g, what: 'The level of the ECG just after each beat, compared with the resting baseline.', text: { na: 'Could not be assessed.', norm: 'At the expected level.', bord: 'Slightly shifted. A chest strap gives a single view and cannot diagnose heart strain; mention it to a doctor if you have chest discomfort on exertion.', out: 'Clearly shifted. A chest strap cannot diagnose the cause, but this should be checked with a standard ECG, and urgently if you have chest pain.' }[g] }); }
   }
   // signal quality
-  { const lost = 100 * (meta.gap || 0) / FS / Math.max(1, A.dur), noisy = A.noisePct, v = noisy + lost, g = v > 20 ? 'out' : v >= 5 ? 'bord' : 'norm';
+  { const lost = 100 * (meta.gap || 0) / FS / Math.max(1, A.dur), noisy = Math.max(A.noisePct, A.unusablePct || 0), v = noisy + lost, g = v > 20 ? 'out' : v >= 5 ? 'bord' : 'norm';
     const lostMin = (meta.gap || 0) / FS / 60, lostTxt = lostMin >= 1 ? Math.round(lostMin) + ' min' : Math.round(lostMin * 60) + ' s';
     // say what actually happened: a lost connection needs different advice from a noisy signal
     const why = lost >= noisy
@@ -3399,8 +3411,9 @@ function renderReport(A, meta0, st, hist = []) {
     { gk: 'j', label: 'J-point level', key: 'meanJPoint', v: A.jAmp, d: 0, u: 'µV', lo: -100, hi: 200, floor0: false },
     { label: 'Systolic amplitude', key: 'meanSystole', v: A.sysAmp, d: 0, u: 'µV', lo: 60, hi: 2600 },
     { label: 'R-wave amplitude', key: 'R amp', v: A.rAmp, d: 0, u: 'µV' },
-    { gk: 'ect', label: 'Ectopic beats', key: 'ectopic %', v: evPct, d: 2, u: '%', lo: 0, hi: 1 },
-    { gk: 'quality', label: 'Artifact or noise', key: 'noise %', v: A.noisePct, d: 2, u: '%', lo: 0, hi: 5 }
+    // ungraded (noisy recording): no range shown beside it
+    G.ect && G.ect.unreliable ? { gk: 'ect', label: 'Ectopic beats (unreliable: noisy signal)', key: 'ectopic %', v: evPct, d: 2, u: '%' } : { gk: 'ect', label: 'Ectopic beats', key: 'ectopic %', v: evPct, d: 2, u: '%', lo: 0, hi: 1 },
+    { gk: 'quality', label: 'Artifact or noise', key: 'noise %', v: Math.max(A.noisePct, A.unusablePct || 0), d: 2, u: '%', lo: 0, hi: 5 }
   ];
   for (const m of M) { m.st = status(m.v, m.lo, m.hi); m.g = m.gk && G[m.gk] ? G[m.gk].g : 'na'; m.col = gcol(m.g); }
   const outs = M.filter(m => m.g === 'out' && m.key !== 'ectopic %');
@@ -3418,7 +3431,7 @@ function renderReport(A, meta0, st, hist = []) {
   const head = `<header class="pg-head"><span class="b"><svg viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="8" fill="var(--p-accent)"/><path d="M5 17h6l2-5 3 11 3-15 2 9h6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>ECG Recording Report</span><span>${headR}${meta.sample ? ' · <span class="sample-tag">Sample data</span>' : ''}</span></header>`;
   const kpi = (l, v, u, ch, sub) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div>${ch}<div class="s">${sub}</div></div>`;
   const bChip = (v, key) => B.state === 'ready' && key === 'rmssd' && B.lo ? chip(v < B.lo ? 'low' : v > B.hi ? 'high' : 'in', v < B.lo ? 'Below your baseline' : v > B.hi ? 'Above your baseline' : 'Within your baseline') : '';
-  const rhythmTile = kpi('Ectopy &amp; pauses', fmt(nEv), nEv === 1 ? 'event' : 'events', G.ect.unreliable ? gchip('na') : gchip(GRADE[G.pause.g].rank >= GRADE[G.ect.g].rank ? G.pause.g : G.ect.g), (G.ect.unreliable ? 'unreliable: noisy signal · ' : '') + (A.pauses.length ? A.pauses.length + ' pause' + (A.pauses.length > 1 ? 's' : '') + ' > 2 s · ' : '') + fmt(evPct, 2) + ' % of beats');
+  const rhythmTile = kpi('Ectopy &amp; pauses', fmt(nEv), nEv === 1 ? 'event' : 'events', G.ect.unreliable ? gchip(GRADE[G.pause.g].rank >= GRADE.bord.rank ? G.pause.g : 'na') : gchip(GRADE[G.pause.g].rank >= GRADE[G.ect.g].rank ? G.pause.g : G.ect.g), (G.ect.unreliable ? 'unreliable: noisy signal · ' : '') + (A.pauses.length ? A.pauses.length + ' pause' + (A.pauses.length > 1 ? 's' : '') + ' > 2 s · ' : '') + fmt(evPct, 2) + ' % of beats');
   let tiles;
   if (isTraining) {
     const E = X.ER || {}, W = X.WM, hi80 = A.zones.slice(3).reduce((a, z) => a + z.sec, 0);
@@ -3702,7 +3715,7 @@ ${isFinite(r.slope5) ? kvT('Final 5 minutes', (r.slope5 >= 0 ? '+' : '−') + fm
       <p><b>Acquisition.</b> Single-lead chest ECG from a Polar H10 at 130 samples/s (µV), recorded together with the strap’s own beat-to-beat intervals (1/1024 s resolution). Paused periods and Bluetooth drop-outs are excluded from all calculations.</p>
       <p><b>Signal conditioning.</b> Zero-phase 0.5 Hz high-pass, 40 Hz low-pass and 50 Hz notch filters. Two-second segments with flat signal, clipping or muscle noise are classed as artifact.</p>
       <p><b>Beat detection.</b> Pan–Tompkins-type energy detector with adaptive thresholds and search-back; R-peak times refined to sub-sample precision by parabolic interpolation.</p>
-      <p><b>Ectopic beats.</b> Flagged when a beat is more than 20 % premature and followed by a compensatory interval, or, if it arrives on time, only when its QRS clearly differs from the surrounding beats (local template; correlation below 0.6 or abnormal amplitude). A late beat followed by an early one, together two ordinary intervals, is a timing slip, not an extra beat; beats with a QRS under 30 % of the usual size are not judged. Each beat's signal-to-noise ratio (QRS size against the noise between beats, median of 9 beats) decides how much it can be trusted: below 15 a beat counts as noise; premature beats need 25 and shape differences 60. Beats within 10 s of a noisy stretch are not judged. Where the signal is weak (ratio below 100), a beat that splits one ordinary interval into two short ones adding up to it (within 15 %, with a smaller spike, or within 10 %), or two or three short parts that add up to one (within 10 %), is a false detection and is removed before anything is measured. Beats within 3 s form one event; only consecutive ectopic beats count as a run. When more than 5 % of the recording is noisy or lost, extra beats are not graded.</p>
+      <p><b>Ectopic beats.</b> Flagged when a beat is more than 20 % premature and followed by a compensatory interval, or, if it arrives on time, only when its QRS clearly differs from the surrounding beats (local template; correlation below 0.6 or abnormal amplitude). A late beat followed by an early one, together two ordinary intervals, is a timing slip, not an extra beat; beats with a QRS under 30 % of the usual size are not judged. Each beat's signal-to-noise ratio (QRS size against the noise between beats, median of 9 beats) decides how much it can be trusted: below 15 a beat counts as noise; premature beats need 25 and shape differences 60. Beats within 10 s of a noisy stretch are not judged. Where the signal is weak (ratio below 100), a beat that splits one ordinary interval into two short ones adding up to it (within 15 %, with a smaller spike, or within 10 %), or two or three short parts that add up to one (within 10 %), is a false detection unless the parts are even (a regular faster rhythm), and is removed before anything is measured. Beats within 3 s form one event; only consecutive ectopic beats count as a run. When more than 5 % of the recording is noisy or lost, extra beats are not graded.</p>
       <p><b>HRV.</b> Time-domain indices follow Task Force (1996) definitions. Spectral analysis: 4 Hz resampling, linear detrending, Hann window, 5-minute segments; LF 0.04–0.15 Hz, HF 0.15–0.40 Hz. Strap intervals deviating more than 20 % from the local median are removed.</p>
       <p><b>Breathing.</b> Measured from the strap’s accelerometer (chest wall movement, about 8–10 Hz after averaging; 8.3 Hz on the H10): spectral peak of the three axes in 60-s windows, 3–42 breaths/min; windows with body movement or no clear rhythm are rejected. If fewer than 40 % of windows are usable, breathing is estimated instead (except during training, where it is reported as not measured) from R-wave amplitude modulation and respiratory sinus arrhythmia (6–42/min at rest). Breathing-linked HRV is the share of 0.033–0.4 Hz HRV power within ±0.03 Hz of the breathing frequency.</p>
       <p><b>Waveform.</b> Beats averaged in 5-minute blocks and upsampled; QRS onset by slope threshold, QRS end by following each QRS wave until its slope levels off (either polarity; not measured if no clear end), T end by the tangent method. T-wave direction comes from the averaged beats (upright when above baseline by more than 5 % of the QRS size), not single beats. QTc is the median of per-beat values; it is graded only on steady stretches (at least 60 s at 50–100 bpm, after 150 s in that range; at rest the start of the recording counts as settled), using Bazett, and is otherwise shown without a grade or reference range.</p>
@@ -3975,23 +3988,25 @@ const IOS_BLE = IOS && 'bluetooth' in navigator;   // a Web Bluetooth browser su
 async function shareFile(name, text) {
   const file = new File([text], name, { type: 'application/json' });
   if (!(navigator.canShare && navigator.canShare({ files: [file] }))) return false;
-  try { await navigator.share({ files: [file], title: name }); toast('Saved.'); }
-  catch (e) { if (e && e.name !== 'AbortError') toast('Could not share the file: ' + (e.message || e), 6000); }
-  return true;
+  // true: shared; null: cancelled or failed (the share sheet was shown, so no fallback download); false: can't share
+  try { await navigator.share({ files: [file], title: name }); toast('Saved.'); return true; }
+  catch (e) { if (e && e.name !== 'AbortError') toast('Could not share the file: ' + (e.message || e), 6000); return null; }
 }
+// resolves true once the file was saved (or handed to the browser's download), false if cancelled or impossible
 function downloadFile(name, text) {
   if (NATIVE) {   // Android app: Android's own "save as" screen
-    LeadOneNative.saveFile(name, text).then(r => { if (r && r.saved) toast('Saved.'); }).catch(e => toast('Could not save the file: ' + (e.message || e), 6000));
-    return;
+    return LeadOneNative.saveFile(name, text).then(r => { const ok = !!(r && r.saved); if (ok) toast('Saved.'); return ok; })
+      .catch(e => { toast('Could not save the file: ' + (e.message || e), 6000); return false; });
   }
-  if (FRAMED) { toast('Saving files works when the app is opened from its own web address in Chrome.', 6000); return; }
+  if (FRAMED) { toast('Saving files works when the app is opened from its own web address in Chrome.', 6000); return Promise.resolve(false); }
   if (IOS) {   // the share sheet only opens from a fresh tap, so offer a button
-    const bar = $('#shareBar'); $('#shareName').textContent = name; bar.hidden = false;
-    $('#btnShareNow').onclick = () => { bar.hidden = true; shareFile(name, text).then(done => { if (!done) plainDownload(name, text); }); };
-    $('#btnShareX').onclick = () => { bar.hidden = true; };
-    return;
+    return new Promise(res => {
+      const bar = $('#shareBar'); $('#shareName').textContent = name; bar.hidden = false;
+      $('#btnShareNow').onclick = () => { bar.hidden = true; shareFile(name, text).then(done => { if (done === false) { plainDownload(name, text); res(true); } else res(done === true); }, () => res(false)); };
+      $('#btnShareX').onclick = () => { bar.hidden = true; res(false); };
+    });
   }
-  plainDownload(name, text);
+  plainDownload(name, text); return Promise.resolve(true);
 }
 function plainDownload(name, text) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name;
@@ -4954,12 +4969,11 @@ function saveRecordingFile() {
   const bytes = new Uint8Array(S.raw.buffer, S.raw.byteOffset, S.raw.byteLength); let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   const m = S.meta || {}, d = new Date(m.start || Date.now());
-  downloadFile(fileStamp(d, m.ctx) + '.json',
+  return downloadFile(fileStamp(d, m.ctx) + '.json',
     JSON.stringify({ format: 'lead-one-ecg', version: 3, fs: FS, id: m.id, start: m.start, ctx: m.ctx, pos: m.pos, notes: m.notes || '', device: m.device, fw: m.fw, battery: m.battery,
       gap: m.gap, paused: m.paused, pauses: m.pauses, rr: m.rr, gapMarker: GAP, samples: btoa(bin),
       trainType: m.trainType || '', recovery: m.recovery || '', recMark: m.recMark, stopWhy: m.stopWhy || '', plan: m.plan || null, planT0: m.planT0, standMark: m.standMark,
-      accFs: m._acc ? m._acc.fs : 0, accT0: m._acc ? m._acc.t0 : 0, acc: m._acc ? b64(new Uint8Array(m._acc.data.buffer, m._acc.data.byteOffset, m._acc.data.byteLength)) : '' }));
-  m._fileSaved = true; updSaveNote();
+      accFs: m._acc ? m._acc.fs : 0, accT0: m._acc ? m._acc.t0 : 0, acc: m._acc ? b64(new Uint8Array(m._acc.data.buffer, m._acc.data.byteOffset, m._acc.data.byteLength)) : '' })).then(ok => { if (ok) { m._fileSaved = true; updSaveNote(); } return ok; });
 }
 async function openFile(file) {
   if (file.size > MAX_FILE) { toast('This file is too large to be an H10 recording.'); return; }

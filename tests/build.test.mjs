@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { distHtml } from './helpers.mjs';
+import { distHtml, load } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 test('built page is self-contained and locked down', () => {
@@ -423,4 +423,44 @@ test('report pages can flow: numbered footers and the paginator are in the built
   assert.ok(/function paginate\(wrap\)/.test(html), 'paginator built in');
   assert.ok(/class="pg-n"/.test(html) && /class="pg-t"/.test(html), 'page numbers can be renumbered');
   assert.ok(/\.page>\*\{flex-shrink:0\}/.test(html), 'blocks are not squeezed, so overflow can be measured');
+});
+
+// a minimal stand-in for the page: every element has a height (its own, plus its children's for containers), so the
+// paginator's overflow checks behave as in a browser without one
+class El {
+  constructor(tag, cls = '', h = 0, text = '') { this.tagName = tag.toUpperCase(); this.classList = new Set(cls.split(' ').filter(Boolean)); this.classList.contains = c => this.classList.has(c); this.h = h; this.kids = []; this.parentElement = null; this.textContent = text; }
+  get children() { return this.kids; } get firstChild() { return this.kids[0] || null; } get lastElementChild() { return this.kids[this.kids.length - 1] || null; }
+  get height() { return this.h + this.kids.reduce((a, k) => a + k.height, 0); }
+  get scrollHeight() { return this.kids.reduce((a, k) => a + k.height, 0); } get clientHeight() { return this.h; }
+  get tBodies() { return this.kids.filter(k => k.tagName === 'TBODY'); } get tHead() { return this.kids.find(k => k.tagName === 'THEAD') || null; } get rows() { return this.kids; }
+  matches(sel) { return sel.split(',').some(s => s.startsWith('.') ? this.classList.has(s.slice(1)) : this.tagName === s.toUpperCase()); }
+  appendChild(c) { return this.insertBefore(c, null); }
+  insertBefore(c, ref) { if (c.parentElement) c.parentElement.kids.splice(c.parentElement.kids.indexOf(c), 1); c.parentElement = this; const i = ref ? this.kids.indexOf(ref) : -1; if (i < 0) this.kids.push(c); else this.kids.splice(i, 0, c); return c; }
+  after(c) { this.parentElement.insertBefore(c, this.parentElement.kids[this.parentElement.kids.indexOf(this) + 1] || null); }
+  cloneNode(deep) { const c = new El(this.tagName, [...this.classList].join(' '), this.h, this.textContent); c.isPage = this.isPage; if (deep) for (const k of this.kids) c.appendChild(k.cloneNode(true)); return c; }
+  removeAttribute() {}
+  set className(v) { this.classList = new Set(v.split(' ')); this.classList.contains = c => this.classList.has(c); }
+  all() { return this.kids.flatMap(k => [k, ...k.all()]); }
+  querySelectorAll(sel) { return this.all().filter(e => e.matches(sel)); } querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+}
+test('report pages flow: overflowing blocks and table rows move to numbered continuation pages, nothing is lost', () => {
+  const L = load({ document: { createElement: tag => new El(tag) } });
+  const page = blocks => { const pg = new El('section', 'page', 1000); pg.appendChild(new El('header', 'pg-head', 30));
+    for (const b of blocks) pg.appendChild(b);
+    const f = new El('footer', 'pg-foot', 20); const n = new El('span', 'pg-n', 0, '1'), t = new El('span', 'pg-t', 0, '2'); f.appendChild(n); f.appendChild(t); pg.appendChild(f);
+    const z = new El('div', 'zoomer'); z.appendChild(pg); return z; };
+  const table = rows => { const tb = new El('table'), th = new El('thead', '', 20), body = new El('tbody'); tb.appendChild(th); tb.appendChild(body);
+    for (let i = 0; i < rows; i++) body.appendChild(new El('tr', '', 20, 'row' + i)); return tb; };
+  const wrap = new El('div');
+  wrap.appendChild(page([new El('div', 'fig', 400), new El('div', 'fig', 400), new El('div', 'fig', 400)]));   // 1,200 on a 1,000 page
+  wrap.appendChild(page([new El('div', 'sec-h', 30), table(100)]));                                              // 2,020 of rows
+  const added = L.paginate(wrap);
+  const pages = wrap.querySelectorAll('.page');
+  assert.ok(added >= 3, `continuation pages added (${added})`);
+  for (const pg of pages) assert.ok(pg.scrollHeight <= pg.clientHeight, 'every page fits');
+  assert.equal(wrap.querySelectorAll('.fig').length, 3, 'no chart lost');
+  const rows = pages.flatMap(pg => pg.querySelectorAll('tr').map(r => r.textContent));
+  assert.deepEqual(rows, Array.from({ length: 100 }, (_, i) => 'row' + i), 'every row kept, in order');
+  for (const pg of pages.slice(2)) if (pg.querySelector('table')) assert.ok(pg.querySelector('thead'), 'heading row repeated');
+  pages.forEach((pg, i) => { assert.equal(pg.querySelector('.pg-n').textContent, i + 1); assert.equal(pg.querySelector('.pg-t').textContent, pages.length); });
 });

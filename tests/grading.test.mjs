@@ -61,3 +61,19 @@ test('sleep: lying is assumed, no position asked, and no training zones on the c
   const T = L.renderReport(A, { ctx: 'training', start: Date.now(), gap: 0 }, { sex: 'M', dob: '1980-01-01' }, []);
   assert.ok(/Time in heart-rate zones/.test(T), 'training keeps its zones');
 });
+
+test('noisy recording: unusable time counts even with no beats in it; no range beside ungraded ectopy; pauses keep their grade', async () => {
+  const d = L.makeDemo(10, 7, 'rest'), x = Int32Array.from(d.raw); x.fill(0, 180 * 130, 300 * 130);   // 2 of 10 minutes flat
+  const A = await L.analyze(x, { age: 45, rr: d.rr });
+  assert.ok(A.unusablePct >= 18, `unusable time ${A.unusablePct}`);
+  const R = L.refsFor(45, 'M', 'rest', 'lying'), G = L.gradeAll(A, { ctx: 'rest', pos: 'lying', gap: 0 }, R);
+  assert.notEqual(G.quality.g, 'norm', 'signal quality not "good"'); assert.ok(G.ect.unreliable, 'extra beats not graded');
+  const html = L.renderReport(A, { ctx: 'rest', pos: 'lying', start: Date.now(), gap: 0 }, { sex: 'M', dob: '1980-01-01' }, []);
+  const row = html.split('<tr').find(r => r.includes('Ectopic beats (unreliable'));
+  assert.ok(row && /<td class="ref">—<\/td>/.test(row), 'no reference range beside the ungraded ectopy row');
+  // an outside-range pause still shows on the combined tile when extra beats are unreliable
+  const P = { ...A, pauses: [{ k: 100, ms: 3200, time: 400 }] }, GP = L.gradeAll(P, { ctx: 'rest', pos: 'lying', gap: 0 }, R);
+  assert.equal(GP.pause.g, 'out', 'a 3.2-s pause is outside the normal range');
+  const tile = L.renderReport(P, { ctx: 'rest', pos: 'lying', start: Date.now(), gap: 0 }, { sex: 'M', dob: '1980-01-01' }, []).split('Ectopy &amp; pauses')[1].slice(0, 400);
+  assert.ok(/Outside/.test(tile), 'pause grade kept on the tile');
+});

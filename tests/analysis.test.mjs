@@ -65,7 +65,8 @@ test('weak, fuzzy signal: false beats between real ones are not counted as extra
   const A = await L.analyze(x, { age: 45 });
   assert.equal(clean.falseBeats, 0, 'nothing is removed from a clean recording');
   assert.ok(A.ectopicBeats <= clean.ectopicBeats + 1, `extra beats ${A.ectopicBeats} vs ${clean.ectopicBeats} clean`);
-  assert.ok(Math.abs(A.beats - clean.beats) <= 3, `false beats removed: ${A.beats} beats vs ${clean.beats} clean (${A.falseBeats} removed)`);
+  // blips that split an interval unevenly are removed (ones almost exactly halfway are kept: a faster rhythm looks the same)
+  assert.ok(A.falseBeats >= 20 && Math.abs(A.beats - clean.beats) <= 0.03 * clean.beats, `false beats removed: ${A.beats} beats vs ${clean.beats} clean (${A.falseBeats} removed)`);
   near(A.maxHR.v, clean.maxHR.v, 2, 'max HR'); near(A.minHR.v, clean.minHR.v, 2, 'min HR');
   const old = await L.analyze(x, { age: 45, snrNoise: 0, snrShape: 0, snrPrem: 0, noiseEdge: 0, steady: 0, dropSplits: false });
   assert.ok(old.ectopicBeats > A.ectopicBeats + 3, 'the test signal does fool the checks when they are off');
@@ -75,4 +76,38 @@ test('max and min heart rate need a steady run of beats', async () => {
   const d = L.makeDemo(8, 7, 'rest');
   const A = await L.analyze(d.raw, { age: 45 }), B = await L.analyze(d.raw, { age: 45, steady: 0 });
   near(A.maxHR.v, B.maxHR.v, 3, 'a clean recording keeps its maximum'); near(A.minHR.v, B.minHR.v, 3, 'and its minimum');
+});
+
+// an ECG with beats at chosen times (the demo's normal beat shape, light noise), to test rules about beat timing
+function ecgFromIntervals(intervalsMs, seed = 3) {
+  const FS = 130, t = [0.5]; for (const iv of intervalsMs) t.push(t[t.length - 1] + iv / 1000);
+  const n = Math.ceil((t[t.length - 1] + 1.5) * FS), y = new Float64Array(n); let s = seed;
+  const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296) - 0.5;
+  for (const tc of t) {
+    for (let i = Math.max(0, Math.floor((tc - 0.35) * FS)); i <= Math.min(n - 1, Math.ceil((tc + 0.7) * FS)); i++) {
+      const dt = i / FS - tc; let v = 0;
+      for (const [a, mu, sg] of [[110, -0.17, 0.022], [-90, -0.03, 0.008], [1250, 0, 0.0105], [-300, 0.028, 0.0105], [310, 0.285, 0.044]]) v += a * Math.exp(-((dt - mu) ** 2) / (2 * sg * sg));
+      y[i] += v;
+    }
+  }
+  return Int32Array.from(y, v => Math.round(v + 8 * rnd()));
+}
+const repeat = (pattern, total) => { const out = []; while (out.length < total) out.push(...pattern); return out.slice(0, total); };
+
+test('max heart rate: an unsteady five-beat window cannot set it; with no steady window, still a five-beat median', async () => {
+  // 1 s beats with a stretch alternating 720 and 1000 ms: a five-beat median there says 83 bpm, but the rate isn't steady
+  const iv = [...repeat([1000], 60), ...repeat([720, 1000], 12), ...repeat([1000], 60)];
+  const A = await L.analyze(ecgFromIntervals(iv), { age: 45 }), B = await L.analyze(ecgFromIntervals(iv), { age: 45, steady: 0 });
+  assert.ok(B.maxHR.v > 80, `without the check the alternating stretch sets the maximum (${B.maxHR.v.toFixed(0)})`);
+  assert.ok(A.maxHR.v < 65, `with it, the maximum comes from steady beats (${A.maxHR.v.toFixed(0)})`);
+  // nothing steady at all (800, 1000, 1200 ms repeating): five-beat medians, not single intervals (75 or 50 bpm)
+  const C = await L.analyze(ecgFromIntervals(repeat([800, 1000, 1200], 150)), { age: 45 });
+  near(C.maxHR.v, 60, 3, 'max'); near(C.minHR.v, 60, 3, 'min');
+});
+
+test('false-beat removal keeps a regular run of full-size beats at twice the rate', async () => {
+  const iv = [...repeat([1000], 60), ...repeat([500], 20), ...repeat([1000], 70)];
+  const A = await L.analyze(ecgFromIntervals(iv), { age: 45 });
+  assert.equal(A.falseBeats, 0, 'nothing removed');
+  assert.ok(A.maxHR.v > 110, `the 120 bpm stretch is kept (${A.maxHR.v.toFixed(0)})`);
 });

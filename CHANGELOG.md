@@ -9,10 +9,12 @@ Fixes from four overnight Sleep reports (8-hour recordings).
   above the real one and "beats over 150 bpm" during sleep. Each beat's signal is now scored against the noise around
   it: beats in poor stretches count as noise, early beats and shape changes are judged only where the signal is clear
   enough, and beats within 10 s of a noisy stretch don't count. A blip that splits one ordinary interval into two short
-  ones is recognised as a false beat and removed before anything is measured. The maximum and minimum heart rate also
-  need five steady beats. On a noisy 29 Dec night: 704 events → 81, maximum heart rate 134 → 68 bpm (on waking).
+  ones is recognised as a false beat and removed before anything is measured; an even split (a genuinely faster
+  rhythm) is kept. The maximum and minimum heart rate also
+  need five steady beats. On a noisy 29 Dec night: 704 events → 93, maximum heart rate 134 → 68 bpm (on waking).
   Clean nights, resting readings and training sessions are unchanged.
-- **Noisy recordings say so first.** When more than 5 % of the signal is noisy or lost, the report and the summary open
+- **Noisy recordings say so first.** When more than 5 % of the recording is noisy or lost (counting stretches with no
+  usable beats at all), the report and the summary open
   with a poor-signal warning. The extra-beat count is shown but not graded, and is marked unreliable along with the
   maximum heart rate. Such a report is never rated better than borderline.
 - **Report pages no longer cut off content.** Anything that doesn't fit on a page moves to a continuation page with the

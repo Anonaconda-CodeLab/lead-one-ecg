@@ -221,7 +221,7 @@ table.ev th{font-size:6.6pt;letter-spacing:.09em;text-transform:uppercase;color:
 table.ev td{padding:.9mm 1.5mm;border-bottom:.2mm solid var(--p-line)}
 table.ev td.m{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 
-@media print{
+@media print{#repSaveNote,#doneSaveNote{display:none!important}
   @page{size:A4;margin:0}
   html,body{background:#fff!important}
   :root{padding:0!important}
