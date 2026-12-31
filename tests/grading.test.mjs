@@ -86,3 +86,19 @@ test('summary: when extra beats are not assessed, the rhythm row never says norm
   assert.ok(row, 'rhythm row'); assert.ok(!/Regular/.test(row) && !/Within normal/.test(row), row);
   assert.ok(/unreliable: noisy signal/.test(row), 'says why');
 });
+
+test('signal quality: the explanation names flat or noisy time, and the graded value is the one shown beside the range', async () => {
+  const d = L.makeDemo(10, 7, 'rest'), x = Int32Array.from(d.raw); x.fill(0, 180 * 130, 300 * 130);
+  const A = await L.analyze(x, { age: 45, rr: d.rr }), R = L.refsFor(45, 'M', 'rest', 'lying');
+  const G = L.gradeAll(A, { ctx: 'rest', pos: 'lying', gap: 0 }, R);
+  assert.ok(!/Bluetooth/.test(G.quality.text) && !/ 0\.0 %/.test(G.quality.text), G.quality.text);
+  assert.ok(/flat|without strap contact/.test(G.quality.text), 'says the signal was flat or lost');
+  // Bluetooth gap and flat signal: the row's value is the graded one
+  const y = Int32Array.from(d.raw); y.fill(L.GAP, 60 * 130, 84 * 130); y.fill(0, 180 * 130, 198 * 130);
+  const B = await L.analyze(y, { age: 45, rr: d.rr }), meta = { ctx: 'rest', pos: 'lying', start: Date.now(), gap: 24 * 130 };
+  const GB = L.gradeAll(B, meta, R), html = L.renderReport(B, meta, { sex: 'M', dob: '1980-01-01' }, []);
+  const row = html.split('<tr').find(r => r.includes('Unusable signal'));
+  const shown = parseFloat(row.match(/<td class="val">([\d.]+)/)[1]);
+  assert.ok(Math.abs(shown - GB.quality.unusable) < 0.01, `shown ${shown} vs graded ${GB.quality.unusable}`);
+  assert.equal(GB.quality.g, shown > 20 ? 'out' : shown >= 5 ? 'bord' : 'norm', 'badge matches the value beside the range');
+});

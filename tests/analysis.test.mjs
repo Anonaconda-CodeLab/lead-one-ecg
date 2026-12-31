@@ -79,15 +79,16 @@ test('max and min heart rate need a steady run of beats', async () => {
 });
 
 // an ECG with beats at chosen times (the demo's normal beat shape, light noise), to test rules about beat timing
-function ecgFromIntervals(intervalsMs, seed = 3) {
+function ecgFromIntervals(intervalsMs, seed = 3, scale = () => 1) {
   const FS = 130, t = [0.5]; for (const iv of intervalsMs) t.push(t[t.length - 1] + iv / 1000);
   const n = Math.ceil((t[t.length - 1] + 1.5) * FS), y = new Float64Array(n); let s = seed;
   const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296) - 0.5;
-  for (const tc of t) {
+  for (const [bi, tc] of t.entries()) {
+    const sc = scale(bi);
     for (let i = Math.max(0, Math.floor((tc - 0.35) * FS)); i <= Math.min(n - 1, Math.ceil((tc + 0.7) * FS)); i++) {
       const dt = i / FS - tc; let v = 0;
       for (const [a, mu, sg] of [[110, -0.17, 0.022], [-90, -0.03, 0.008], [1250, 0, 0.0105], [-300, 0.028, 0.0105], [310, 0.285, 0.044]]) v += a * Math.exp(-((dt - mu) ** 2) / (2 * sg * sg));
-      y[i] += v;
+      y[i] += sc * v;
     }
   }
   return Int32Array.from(y, v => Math.round(v + 8 * rnd()));
@@ -130,4 +131,15 @@ test('unusable time: a one-sample last block counts for one sample; gaps and noi
   const C = await L.analyze(x, { age: 45 });
   assert.ok(C.unusablePct >= C.noiseTimePct && C.unusablePct < 23, `combined ${C.unusablePct.toFixed(2)} %, noisy blocks ${C.noiseTimePct.toFixed(2)} %`);
   assert.ok(C.gapPct > 9.5 && C.gapPct < 10.5, `gap ${C.gapPct.toFixed(2)} %`);
+});
+
+test('a faster run with alternating beat sizes is kept; beats over 200 bpm count as fast beats', async () => {
+  // 1 s beats, then 20 at 500 ms where every other beat is 65 % of the size (evenly spaced: a real faster rhythm)
+  const iv = [...repeat([1000], 60), ...repeat([500], 20), ...repeat([1000], 70)];
+  const A = await L.analyze(ecgFromIntervals(iv, 3, b => (b > 60 && b <= 80 && b % 2) ? 0.65 : 1), { age: 45 });
+  assert.equal(A.falseBeats, 0, 'nothing removed');
+  assert.ok(A.maxHR.v > 110, `the 120 bpm stretch is kept (${A.maxHR.v.toFixed(0)})`);
+  // twelve clean 280 ms intervals (214 bpm): counted in "beats over 150 bpm", not dropped by the HRV interval limits
+  const B = await L.analyze(ecgFromIntervals([...repeat([1000], 60), ...repeat([280], 12), ...repeat([1000], 60)]), { age: 45 });
+  assert.ok(B.tachyPct > 5, `fast beats counted (${B.tachyPct.toFixed(2)} %)`);
 });

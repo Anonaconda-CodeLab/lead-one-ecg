@@ -792,7 +792,9 @@ function dropSplitBeats(r0, sig, n, snrGate, timingGate = SPLIT_TIMING_GATE) {
       if (!(a < 0.8 * L && b < 0.8 * L && Math.abs(a + b - L) < 0.15 * L)) continue;
       const nbAmp = []; for (let j = Math.max(0, k - 5); j <= Math.min(nb - 1, k + 5); j++) if (j !== k) nbAmp.push(amp[j]);
       // a smaller spike, or (in weak signal, where blips can be as big as beats) a close fit to one ordinary interval
-      nbAmp.sort((p, q) => p - q); if (amp[k] < 0.7 * nbAmp[nbAmp.length >> 1] || (weak && Math.abs(a - b) > 0.1 * L && Math.abs(a + b - L) < 0.1 * L)) drop[k] = 1;
+      // a smaller spike counts only with uneven spacing or a really weak signal: a real faster run can alternate in size
+      const unevenAB = Math.abs(a - b) > 0.1 * L;
+      nbAmp.sort((p, q) => p - q); if ((amp[k] < 0.7 * nbAmp[nbAmp.length >> 1] && (unevenAB || weak)) || (weak && unevenAB && Math.abs(a + b - L) < 0.1 * L)) drop[k] = 1;
     }
     const kept = r.filter((_, k) => !drop[k]); if (kept.length === r.length) break;
     removed += r.length - kept.length; r = kept;
@@ -998,7 +1000,10 @@ async function analyze(raw, opts = {}, progress = () => {}) {
   }
   let brady = 0, tachy = 0, rateBeats = 0;
   // normal beats away from noisy stretches only: a false beat splits an interval and looks like a fast beat
-  for (let k = 1; k < nb; k++) if (nn[k] && !edge[k]) { rateBeats++; const h = 60000 / rr[k]; if (h < 50) brady++; if (h > 150) tachy++; }
+  // (clean beats close to the local rhythm, or in a regular run whose neighbouring intervals agree within 15 %: a sudden
+  // burst over 200 bpm counts, while leftover false beats, which split intervals unevenly, don't)
+  const runOk = k => k + 1 < nb && rrOk[k - 1] && rrOk[k + 1] && Math.abs(rr[k] - rr[k - 1]) < 0.15 * rr[k] && Math.abs(rr[k + 1] - rr[k]) < 0.15 * rr[k];
+  for (let k = 1; k < nb; k++) if (rrOk[k] && !ect[k] && !ect[k - 1] && !noise[k] && !edge[k] && rr[k] >= 200 && (Math.abs(rr[k] - lmed[k]) < 0.3 * lmed[k] || runOk(k))) { rateBeats++; const h = 60000 / rr[k]; if (h < 50) brady++; if (h > 150) tachy++; }
   // sliding 1-minute means
   const cs = new Float64Array(nnV.length + 1); for (let i = 0; i < nnV.length; i++) cs[i + 1] = cs[i] + nnV[i];
   let hi1 = null, lo1 = null;
